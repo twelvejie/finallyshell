@@ -112,22 +112,31 @@ func (a *App) approvalView(c *ui.Context, ap *approval) {
 	r := ap.req
 	theme := c.Theme()
 	ui.Column(c).Width(560).Gap(10).Children(func() {
-		ui.Text(c, locales.McpApproveRun(r.Client, len(r.Hosts))).FontSize(16).Bold()
+		ui.Text(c, approvalTitle(r)).FontSize(16).Bold()
 		if r.Task != "" {
 			ui.Column(c).Gap(2).Children(func() {
 				widgets.Muted(c, locales.McpApproveTask()).FontSize(12)
 				ui.Text(c, r.Task)
 			})
 		}
-		ui.Column(c).Gap(2).Children(func() {
-			widgets.Muted(c, locales.McpApproveCommand()).FontSize(12)
-			cmd := r.Command
-			if len(cmd) > 1200 {
-				cmd = cmd[:1200] + "…"
-			}
-			ui.Text(c, cmd).Font("monospace").FontSize(12).Selectable().Wrap().
-				Padding(8, 10).Radius(6).Background(colors.note)
-		})
+		if r.Command != "" {
+			ui.Column(c).Gap(2).Children(func() {
+				widgets.Muted(c, locales.McpApproveCommand()).FontSize(12)
+				cmd := r.Command
+				if len(cmd) > 1200 {
+					cmd = cmd[:1200] + "…"
+				}
+				ui.Text(c, cmd).Font("monospace").FontSize(12).Selectable().Wrap().
+					Padding(8, 10).Radius(6).Background(colors.note)
+			})
+		}
+		if r.Detail != "" {
+			ui.Column(c).Gap(2).Children(func() {
+				widgets.Muted(c, locales.McpApproveChanges()).FontSize(12)
+				ui.Text(c, r.Detail).Font("monospace").FontSize(12).Selectable().Wrap().
+					Padding(8, 10).Radius(6).Background(colors.note)
+			})
+		}
 		ui.Column(c).Gap(2).Children(func() {
 			widgets.Muted(c, locales.McpApproveHosts()).FontSize(12)
 			var hs []string
@@ -142,6 +151,9 @@ func (a *App) approvalView(c *ui.Context, ap *approval) {
 		})
 		if r.Sudo {
 			ui.Text(c, locales.McpApproveSudo()).TextColor(theme.Warning)
+		}
+		if r.Risky {
+			ui.Text(c, locales.McpApproveRemove()).TextColor(theme.Warning)
 		}
 		widgets.Muted(c, locales.McpApproveNote()).FontSize(12)
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -160,6 +172,29 @@ func (a *App) approvalView(c *ui.Context, ap *approval) {
 			}
 		})
 	})
+}
+
+// approvalTitle says what the agent asks for, in the language shown.
+func approvalTitle(r agent.Request) string {
+	name := ""
+	if len(r.Hosts) > 0 {
+		name = r.Hosts[0].Name
+	}
+	switch r.Tool {
+	case "run_quick_command":
+		return locales.McpApproveQuick(r.Client, len(r.Hosts))
+	case "add_host":
+		return locales.McpApproveAddHost(r.Client, name)
+	case "update_host":
+		return locales.McpApproveUpdateHost(r.Client, name)
+	case "remove_host":
+		return locales.McpApproveRemoveHost(r.Client, name)
+	case "start_tunnel":
+		return locales.McpApproveStartTunnel(r.Client, name)
+	case "stop_tunnel":
+		return locales.McpApproveStopTunnel(r.Client, name)
+	}
+	return locales.McpApproveRun(r.Client, len(r.Hosts))
 }
 
 func hostPort(addr string, port int) string {

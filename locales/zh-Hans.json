@@ -1006,5 +1006,13 @@
   "mcpAllowedNone": "还没有。在审批窗口里选择“始终允许”或“允许 1 小时”的智能体会显示在这里。",
   "mcpAllowedAlways": "始终允许，自 {time} 起",
   "mcpAllowedUntil": "允许到 {time}",
-  "mcpRevoke": "撤销"
+  "mcpRevoke": "撤销",
+  "mcpApproveQuick": "{client} 想要在 {count} 台服务器上运行快捷命令",
+  "mcpApproveAddHost": "{client} 想要添加服务器 {name}",
+  "mcpApproveUpdateHost": "{client} 想要修改服务器 {name}",
+  "mcpApproveRemoveHost": "{client} 想要删除服务器 {name}",
+  "mcpApproveStartTunnel": "{client} 想要在 {name} 上启动隧道",
+  "mcpApproveStopTunnel": "{client} 想要在 {name} 上停止隧道",
+  "mcpApproveChanges": "修改内容",
+  "mcpApproveRemove": "它会移到已删除的连接里，可以在那里恢复。"
 }

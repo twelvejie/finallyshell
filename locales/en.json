@@ -1723,5 +1723,73 @@
       }
     }
   },
-  "mcpRevoke": "Revoke"
+  "mcpRevoke": "Revoke",
+  "mcpApproveQuick": "{client} wants to run a quick command on {count, plural, one {# server} other {# servers}}",
+  "@mcpApproveQuick": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpApproveAddHost": "{client} wants to add the server {name}",
+  "@mcpApproveAddHost": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpApproveUpdateHost": "{client} wants to change the server {name}",
+  "@mcpApproveUpdateHost": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpApproveRemoveHost": "{client} wants to delete the server {name}",
+  "@mcpApproveRemoveHost": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpApproveStartTunnel": "{client} wants to start a tunnel on {name}",
+  "@mcpApproveStartTunnel": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpApproveStopTunnel": "{client} wants to stop a tunnel on {name}",
+  "@mcpApproveStopTunnel": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpApproveChanges": "Changes",
+  "mcpApproveRemove": "It moves to the deleted connections, where you can restore it."
 }

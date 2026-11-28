@@ -2454,6 +2454,22 @@ about a second for the rates (`source: "sample"`). A host that cannot be
 read (not Linux, no saved password, unreachable) has an `error` instead,
 and the others are still read. Up to 8 hosts at a time, 50 a call.
 
+Agents can also manage hosts, tunnels and quick commands. Each tool that
+changes something asks first, in the same window, which names what it
+does ("wants to add the server lab-1") and lists the fields it sets, with
+"(set)" in place of a password; an agent allowed for an hour or always is
+not asked. Listing asks nothing.
+
+| Tool | What it does |
+|---|---|
+| `add_host` | Saves a new host: `address` and `user`, and `name`, `port`, `folder` (a path such as `Lab/Edge`, made when missing), `auth` (`password`, `key` with `keyFile`, or `agent`), `jump` (a saved host to go through), `notes`. A `password` or `passphrase` goes to the system's credential store with "Remember password" on, as the connection editor saves it, never to `hosts.json`, and is never returned. |
+| `update_host` | Changes only the fields given; a change that would leave the host invalid (a key without its file, a jump host loop) changes nothing. |
+| `remove_host` | Moves the host to the deleted hosts in the connection manager, from where it can be restored; the window says so in orange. |
+| `list_tunnels` | The hosts' saved tunnels, `-L`, `-R` or `-D`, by index, and whether each is listening in the session open to its host. |
+| `start_tunnel`, `stop_tunnel` | Start or stop one, by host and index, in the session open to the host, as the Tunnels tab does; with no session, an error says to connect. |
+| `list_quick_commands` | The Commands tab's quick commands: id, name, group and text. |
+| `run_quick_command` | Runs one (by id or name) on hosts, as `run_command` runs a command, its lines in one `sh -c`. |
+
 Not supported yet: the activity log, which comes in a later version; an
 agent connecting over the network.
 
