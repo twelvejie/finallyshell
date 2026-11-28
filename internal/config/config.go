@@ -236,6 +236,11 @@ type Settings struct {
 	// settings are synced, if anywhere (sync.go).
 	Sync SyncSettings `json:"sync,omitzero"`
 
+	// MCP lets coding agents use the saved connections through the app's
+	// MCP server (Options › MCP, internal/agent). Off by default: being
+	// able to run commands through Finallyshell is the user's choice.
+	MCP bool `json:"mcp,omitempty"`
+
 	// The Command bar page of the options (Terminal › Command bar), all
 	// on by default, so each is named for turning it off.
 	//

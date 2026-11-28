@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"finallyshell/internal/agent"
 	"finallyshell/internal/app"
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -254,6 +255,15 @@ func (p *platform) SetFullScreen(on bool) { p.win.SetFullScreen(on) }
 func (p *platform) IsFullScreen() bool    { return p.win.IsFullScreen() }
 
 func main() {
+	// `finallyshell mcp`: the stdio MCP server coding agents start, a
+	// relay to the running app (internal/agent). It opens no window and
+	// takes no single-instance lock, as the app it talks to holds it.
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		if err := agent.RelayStdio(agent.SocketPath(config.Dir())); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	// Before the first window: MyGo reads MYGO_GPU when it makes one.
 	useMemoryRendering()
 	// One instance at a time: launching the app again brings the running
@@ -322,6 +332,7 @@ func main() {
 			}
 		})
 		plat.watchUpdates()
+		a.StartMCP() // when Options › MCP allows agents
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

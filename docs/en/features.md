@@ -62,6 +62,7 @@ supported. [configuration.md](configuration.md) covers the files on disk;
   - [Terminal › Command bar](#terminal--command-bar)
   - [Network monitor](#network-monitor)
   - [Sync](#sync)
+  - [MCP](#mcp)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Layout and split dividers](#layout-and-split-dividers)
 - [Language](#language)
@@ -2372,6 +2373,36 @@ key of `settings.json` (see [Sync](configuration.md#sync)).
 
 Not supported yet: Google Drive, OneDrive, signing in to GitHub in the
 browser instead of a token, and restoring older versions of the file.
+
+### MCP
+
+Options › MCP lets coding agents such as Claude Code and Codex use your
+servers through Finallyshell, as an [MCP](https://modelcontextprotocol.io)
+server. It is off until you check "Allow coding agents to use servers
+through Finallyshell"; this computer's own choice, not synced.
+
+When it is on, the app listens on `agent.sock` in the
+[config directory](configuration.md#config-directory), a Unix socket that
+only your own processes can use: the file is readable by you alone, and on
+macOS and Linux every connection's process must be yours (root too is
+turned away). There is no network port. The page shows "Running" with the
+socket's path, or why it could not start, such as another copy of
+Finallyshell already serving agents.
+
+Agents start the server as a stdio MCP server with `finallyshell mcp`,
+which passes their messages to the running app; the page shows the command
+for Claude Code (`claude mcp add finallyshell -- <app> mcp`) and the entry
+for Codex's `~/.codex/config.toml`, built from where the app is installed,
+each with Copy. When the app is not running, or the option is off,
+`finallyshell mcp` answers every request with an error that says so.
+
+Agents never get a password, a private key or a passphrase: Finallyshell
+signs in with its own saved credentials. Anything that changes something
+or runs a command will ask you first.
+
+Not supported yet: the tools themselves (listing hosts, running commands,
+server metrics, the activity log), which come in later versions; an
+agent connecting over the network.
 
 ## Keyboard shortcuts
 

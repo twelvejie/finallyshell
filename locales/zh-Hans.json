@@ -979,5 +979,15 @@
   "errAgentNoAddress": "找不到 SSH Agent：没有设置 SSH_AUTH_SOCK，请在 选项 › 常规 里填写 agent 的地址",
   "errAgentNoKeys": "SSH Agent 里没有私钥（地址：{addr}）",
   "errAgentRefused": "服务器拒绝了 agent 里的所有私钥",
-  "errAgentSign": "SSH Agent 没有签名（被拒绝或出错）：{error}"
+  "errAgentSign": "SSH Agent 没有签名（被拒绝或出错）：{error}",
+  "optionsMCP": "MCP",
+  "mcpAllow": "允许编程智能体通过 Finallyshell 使用服务器",
+  "mcpAllowNote": "Claude Code、Codex 等编程智能体可以列出你保存的连接、查看服务器状态，并在你同意后运行命令。Finallyshell 用保存的凭据登录，智能体拿不到你的密码和私钥。",
+  "mcpRunning": "运行中",
+  "mcpNotRunning": "未运行",
+  "mcpOtherCopy": "另一个 Finallyshell 正在为智能体提供服务",
+  "mcpError": "无法启动：{error}",
+  "mcpSetup": "接入编程智能体",
+  "mcpCodex": "Codex（~/.codex/config.toml）",
+  "mcpOtherAgents": "其他智能体：以 stdio 方式运行 {command}"
 }

@@ -257,6 +257,7 @@ type App struct {
 	// Sync (sync.go), and how it makes its remote: syncRemote, which
 	// tests replace.
 	sync      syncState
+	mcp       mcpState // the MCP server for coding agents (mcp.go)
 	newRemote func(config.SyncSettings, string) (cloudsync.Remote, error)
 
 	// The command bar's history of each host (commandbar_data.go).
@@ -545,6 +546,7 @@ func (a *App) closeSession(s *Session) {
 func (a *App) CloseAll() {
 	a.fe.discard = true // the editor's changes go with the app
 	a.closeWindows()
+	a.stopMCP()
 	if a.layoutDirty {
 		a.saveLayout()
 	}

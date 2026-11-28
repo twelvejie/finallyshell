@@ -116,6 +116,10 @@ var (
 		// the data is downloaded on each, over its own network, and a
 		// work computer may not send what a home one may.
 		"geoLocations", "geoLocationsV6", "geoOnline",
+		// Letting coding agents run commands through the app is each
+		// device's own decision, as a work computer may not allow what a
+		// home one does.
+		"mcp",
 		// The left panel's page and the folders open in its tree are
 		// where this device's window was left, as the pane sizes.
 		"leftPanelPage", "connectionTreeExpanded",

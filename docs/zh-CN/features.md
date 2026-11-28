@@ -59,6 +59,7 @@
   - [终端 › 命令输入框](#终端--命令输入框)
   - [网络监控](#网络监控)
   - [同步](#同步)
+  - [MCP](#mcp)
 - [快捷键](#快捷键)
 - [布局和分隔条](#布局和分隔条)
 - [语言](#语言)
@@ -939,6 +940,18 @@ macOS 上这一页还有“将 Option 用作 Alt（Meta）键”（默认关，�
 同步密码和服务的令牌、密码或私有密钥存在系统凭据存储里（见[密码存在哪里](configuration.md#密码存在哪里)）；系统没有凭据存储时只留在内存里。其他字段在 `settings.json` 的 `sync` 键里（见[同步](configuration.md#同步)）。
 
 暂不支持：Google Drive、OneDrive、用浏览器登录 GitHub 代替令牌，以及恢复文件的旧版本。
+
+### MCP
+
+“选项 › MCP”让 Claude Code、Codex 等编程智能体通过 Finallyshell 使用你的服务器，Finallyshell 作为一个 [MCP](https://modelcontextprotocol.io) 服务器。勾选“允许编程智能体通过 Finallyshell 使用服务器”之前不会开启；这是每台电脑自己的选择，不同步。
+
+开启后，应用在[配置目录](configuration.md#配置目录)的 `agent.sock` 上监听。这是一个只有你自己的进程能用的 Unix 套接字：文件只有你能读写；在 macOS 和 Linux 上，每个连接的进程都必须属于你（root 也会被拒绝）。不开放任何网络端口。页面上显示“运行中”和套接字的路径，或者无法启动的原因，比如另一个 Finallyshell 已经在为智能体提供服务。
+
+智能体以 stdio 方式运行 `finallyshell mcp` 来启动这个服务器，它把智能体的消息转给正在运行的应用。页面上给出 Claude Code 的命令（`claude mcp add finallyshell -- <应用> mcp`）和 Codex 的 `~/.codex/config.toml` 配置，按应用的安装位置生成，都可以复制。应用没有运行或者没有开启这个选项时，`finallyshell mcp` 对每个请求都返回一个说明原因的错误。
+
+智能体拿不到任何密码、私钥或私钥密码：Finallyshell 用自己保存的凭据登录。修改内容或运行命令之前都会先询问你。
+
+暂不支持：工具本身（列出主机、运行命令、服务器指标、活动记录）将在以后的版本中提供；智能体通过网络连接。
 
 ## 快捷键
 
