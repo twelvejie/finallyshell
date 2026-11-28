@@ -44,6 +44,7 @@ func (a *App) mcpServer() *agent.Server {
 		a.mcp.server = agent.NewServer(a.plat.Updates().Version)
 		agent.RegisterHostTools(a.mcp.server, a.mcpHosts)
 		agent.RegisterRunTools(a.mcp.server, a.mcpHosts, a.mcpAllowances(), mcpApprover{a}, a.mcpRun, agent.DefaultRunOptions)
+		agent.RegisterMetricsTools(a.mcp.server, a.mcpHosts, a.mcpStats)
 	}
 	return a.mcp.server
 }

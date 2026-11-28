@@ -2443,8 +2443,19 @@ at most). Each host's result is its exit code (`null` when it could not
 run or timed out), its output (stdout and stderr together, the last
 64 KiB, `truncated` when cut) and how long it took.
 
-Not supported yet: server metrics and the activity log, which come in
-later versions; an agent connecting over the network.
+`get_metrics` reads the live load of Linux hosts (`hosts` and/or
+`folder`), with no approval, as it only reads: uptime, load average, CPU,
+memory and swap (used, total, percent), each disk's free space and use,
+the busiest network interface's rates, latency and the top 10 processes by
+memory, the same readings as the server monitor. A host with a session
+open gives its monitor's latest readings (`source: "session"`); another is
+read once over a connection of its own, like `run_command`'s, which takes
+about a second for the rates (`source: "sample"`). A host that cannot be
+read (not Linux, no saved password, unreachable) has an `error` instead,
+and the others are still read. Up to 8 hosts at a time, 50 a call.
+
+Not supported yet: the activity log, which comes in a later version; an
+agent connecting over the network.
 
 ## Keyboard shortcuts
 
