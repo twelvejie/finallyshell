@@ -2412,8 +2412,39 @@ read and return no secret:
 The same list is the resource `finallyshell://hosts`. Deleted hosts are
 left out. Each call reads the hosts as they are in the app at that moment.
 
-Not supported yet: running commands, server metrics and the activity log,
-which come in later versions; an agent connecting over the network.
+`run_command` runs a shell command on one or more hosts (`hosts`, by id,
+name or address, and/or every host of a `folder`), and **asks you first**:
+the main window comes to the front with a window naming the agent, its
+task if it gave one, the whole command (cut at 1,200 characters) and the
+servers (the first 12, then "and N more"), and says so in orange when it
+runs with `sudo`. Choose:
+
+- **Allow**: this command, once. Return chooses it.
+- **Allow for 1 Hour**: this agent's commands run without asking for an
+  hour, while the app runs.
+- **Always Allow**: this agent's commands run without asking until you
+  revoke it; kept across restarts in `mcp-allowed.json`.
+- **Deny**, Escape or closing the app: the agent gets "declined by the
+  user" and nothing runs. With no answer in 5 minutes it is denied too.
+
+Options › MCP lists the agents allowed without asking, with Revoke. Agents
+are told apart by the name their MCP client gives (`claude-code`, `codex`).
+
+The command runs as the host's login user with `sh -c`, without a terminal,
+on the connection of a session open to the host, or else on one of its
+own, closed after, signed in with what Finallyshell saved: it never asks
+you for a password on an agent's behalf, and a host whose password it does
+not have fails with a message saying to connect to it once with "Remember
+password". A host key the app has not trusted yet is asked about as for a
+session, with a line saying an agent's command is connecting; a changed one
+fails. `sudo: true` runs it with `sudo -n` (no prompt). Up to 8 hosts at a
+time (`concurrency`), 100 a call; each has 5 minutes (`timeout`, an hour
+at most). Each host's result is its exit code (`null` when it could not
+run or timed out), its output (stdout and stderr together, the last
+64 KiB, `truncated` when cut) and how long it took.
+
+Not supported yet: server metrics and the activity log, which come in
+later versions; an agent connecting over the network.
 
 ## Keyboard shortcuts
 

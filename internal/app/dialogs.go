@@ -33,6 +33,8 @@ func (a *App) dialogs(c *ui.Context) {
 			a.replace = nil
 		}
 	}
+	a.approvalDialog(c)     // agents' requests (mcp_run.go)
+	a.agentHostKeyDialog(c) // and their connections' host keys
 	a.signalDialogs(c)
 	a.sendAskDialog(c)
 	a.traceDialogs(c)

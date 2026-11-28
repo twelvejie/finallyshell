@@ -1675,5 +1675,53 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mcpApproveRun": "{client} wants to run a command on {count, plural, one {# server} other {# servers}}",
+  "@mcpApproveRun": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpApproveTask": "Task",
+  "mcpApproveCommand": "Command",
+  "mcpApproveHosts": "Servers",
+  "mcpApproveMoreHosts": "and {count} more",
+  "@mcpApproveMoreHosts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpApproveSudo": "It runs with sudo.",
+  "mcpApproveNote": "Finallyshell signs in with its saved credentials; the agent never sees passwords or keys. With no answer in 5 minutes, it is denied.",
+  "mcpDeny": "Deny",
+  "mcpAllowOnce": "Allow",
+  "mcpAllowHour": "Allow for 1 Hour",
+  "mcpAllowAlways": "Always Allow",
+  "mcpHostKeyForAgent": "A coding agent's command is connecting to this server.",
+  "mcpAllowedAgents": "Agents allowed without asking",
+  "mcpAllowedNone": "None yet. Agents you choose “Always Allow” or “Allow for 1 Hour” for show here.",
+  "mcpAllowedAlways": "Always, since {time}",
+  "@mcpAllowedAlways": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAllowedUntil": "Until {time}",
+  "@mcpAllowedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpRevoke": "Revoke"
 }

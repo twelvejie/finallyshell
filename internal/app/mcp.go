@@ -3,13 +3,16 @@ package app
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"finallyshell/internal/agent"
 	"finallyshell/internal/config"
+	"finallyshell/internal/sshx"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
@@ -25,6 +28,13 @@ type mcpState struct {
 	err      error // why the socket is not listening, when it should be
 	// listen starts the socket; tests put a fake in its place.
 	listen func(path string, s *agent.Server) (*agent.Listener, error)
+
+	// allow are the agents allowed to act without asking.
+	allow *agent.Allowances
+	// approvals are agents' requests waiting for the user, first first;
+	// hostKeys the host keys their commands' connections ask about.
+	approvals []*approval
+	hostKeys  []*sshx.HostKeyQuestion
 }
 
 // mcpServer is the app's MCP server, made the first time it is needed.
@@ -33,8 +43,22 @@ func (a *App) mcpServer() *agent.Server {
 	if a.mcp.server == nil {
 		a.mcp.server = agent.NewServer(a.plat.Updates().Version)
 		agent.RegisterHostTools(a.mcp.server, a.mcpHosts)
+		agent.RegisterRunTools(a.mcp.server, a.mcpHosts, a.mcpAllowances(), mcpApprover{a}, a.mcpRun, agent.DefaultRunOptions)
 	}
 	return a.mcp.server
+}
+
+// mcpAllowances are the agents allowed without asking, those allowed
+// always read from mcp-allowed.json, written again when they change.
+func (a *App) mcpAllowances() *agent.Allowances {
+	if a.mcp.allow == nil {
+		a.mcp.allow = agent.NewAllowances(config.LoadMCPAllowed(), func(m map[string]time.Time) {
+			if err := config.SaveMCPAllowed(m); err != nil {
+				log.Printf("mcp: saving the agents allowed: %v", err)
+			}
+		})
+	}
+	return a.mcp.allow
 }
 
 // mcpHosts is a copy of the saved connections for a tool's goroutine,
@@ -94,8 +118,16 @@ func (a *App) applyMCP() {
 // calls it once the app is ready.
 func (a *App) StartMCP() { a.applyMCP() }
 
-// stopMCP closes the socket, with the app.
+// stopMCP closes the socket, with the app, and says no to what agents
+// are waiting for.
 func (a *App) stopMCP() {
+	for len(a.mcp.approvals) > 0 {
+		a.answerApproval(answerDeny)
+	}
+	for _, q := range a.mcp.hostKeys {
+		q.Answer <- false
+	}
+	a.mcp.hostKeys = nil
 	if a.mcp.listener != nil {
 		a.mcp.listener.Close()
 		a.mcp.listener = nil
@@ -175,6 +207,7 @@ func (a *App) mcpPage(c *ui.Context) {
 		mcpSnippet(c, locales.McpCodex(), codexMCPConfig(exe))
 		widgets.Muted(c, locales.McpOtherAgents(quoteArg(exe)+" mcp")).FontSize(12).Selectable()
 	})
+	a.mcpAllowedList(c)
 }
 
 // mcpSnippet is a labeled command or config to paste, with Copy.
@@ -200,4 +233,31 @@ func mcpErrorText(err error) string {
 		return locales.McpOtherCopy()
 	}
 	return locales.McpError(err.Error())
+}
+
+// mcpAllowedList is the page's agents allowed without asking, each with
+// Revoke.
+func (a *App) mcpAllowedList(c *ui.Context) {
+	list := a.mcpAllowances().List()
+	ui.Column(c).Gap(6).Padding(12, 0, 0, 0).Children(func() {
+		ui.Text(c, locales.McpAllowedAgents()).Bold()
+		if len(list) == 0 {
+			widgets.Muted(c, locales.McpAllowedNone()).FontSize(12)
+			return
+		}
+		for _, al := range list {
+			ui.Row(c.Key(al.Client)).Gap(12).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, al.Client).Width(180)
+				when := locales.McpAllowedAlways(al.Since.Local().Format("2006-01-02 15:04"))
+				if !al.Always {
+					when = locales.McpAllowedUntil(al.Until.Local().Format("15:04"))
+				}
+				widgets.Muted(c, when).Grow(1)
+				if ui.Button(c, locales.McpRevoke()).Label(locales.McpRevoke() + " " + al.Client).Clicked() {
+					a.mcpAllowances().Revoke(al.Client)
+					a.redraw()
+				}
+			})
+		}
+	})
 }

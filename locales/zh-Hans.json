@@ -989,5 +989,22 @@
   "mcpError": "无法启动：{error}",
   "mcpSetup": "接入编程智能体",
   "mcpCodex": "Codex（~/.codex/config.toml）",
-  "mcpOtherAgents": "其他智能体：以 stdio 方式运行 {command}"
+  "mcpOtherAgents": "其他智能体：以 stdio 方式运行 {command}",
+  "mcpApproveRun": "{client} 想要在 {count} 台服务器上运行命令",
+  "mcpApproveTask": "任务",
+  "mcpApproveCommand": "命令",
+  "mcpApproveHosts": "服务器",
+  "mcpApproveMoreHosts": "等另外 {count} 台",
+  "mcpApproveSudo": "使用 sudo 运行。",
+  "mcpApproveNote": "Finallyshell 用保存的凭据登录，智能体看不到密码和私钥。5 分钟没有回应视为拒绝。",
+  "mcpDeny": "拒绝",
+  "mcpAllowOnce": "允许",
+  "mcpAllowHour": "允许 1 小时",
+  "mcpAllowAlways": "始终允许",
+  "mcpHostKeyForAgent": "一个编程智能体的命令正在连接这台服务器。",
+  "mcpAllowedAgents": "无需询问的智能体",
+  "mcpAllowedNone": "还没有。在审批窗口里选择“始终允许”或“允许 1 小时”的智能体会显示在这里。",
+  "mcpAllowedAlways": "始终允许，自 {time} 起",
+  "mcpAllowedUntil": "允许到 {time}",
+  "mcpRevoke": "撤销"
 }

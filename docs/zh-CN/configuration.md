@@ -30,6 +30,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `hosts.json.broken-<日期-时间>` | 读不出来的 `hosts.json` 的副本。 |
 | `settings.json` | 选项（见下面）。 |
 | `known_hosts` | 信任过的主机指纹。 |
+| `mcp-allowed.json` | 无需询问、直到撤销都可以运行命令的编程智能体（“选项 › MCP”），按 MCP 客户端名称记录，以及允许的时间。这台电脑自己的，不同步。 |
 | `agent.sock` | “选项 › MCP”允许智能体时，智能体连接应用用的套接字（见 [MCP](features.md#mcp)）。应用退出时删除。 |
 | `background-<时间>.<扩展名>` | 终端背景图片的副本。 |
 | `icon-themes/` | 从 VSIX 文件安装的文件图标主题，存成 `<发布者>.<名称>.vsix`。 |

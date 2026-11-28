@@ -37,6 +37,7 @@ instead.
 | `hosts.json.broken-<date-time>` | A copy of a `hosts.json` that could not be read. |
 | `settings.json` | The options (see below). |
 | `known_hosts` | Host keys you have trusted. |
+| `mcp-allowed.json` | The coding agents allowed to run commands without asking until revoked (Options › MCP), by their MCP client name, with when. This computer's own: not synced. |
 | `agent.sock` | The socket coding agents reach the app on, while Options › MCP allows them (see [MCP](features.md#mcp)). Removed when the app quits. |
 | `background-<time>.<extension>` | The copy of the terminal background image. |
 | `icon-themes/` | File icon themes installed from VSIX files, as `<publisher>.<name>.vsix`. |

@@ -10031,3 +10031,175 @@ func McpOtherAgents(command string) string { return In(i18n.Locale()).McpOtherAg
 func (msgs Messages) McpOtherAgents(command string) string {
 	return Catalog.Format(msgs.locale, "mcpOtherAgents", map[string]any{"command": command})
 }
+
+// McpApproveRun says "{client} wants to run a command on {count, plural, one {# server} other {# servers}}"
+// in the language the app shows.
+func McpApproveRun(client string, count int) string {
+	return In(i18n.Locale()).McpApproveRun(client, count)
+}
+
+// McpApproveRun says "{client} wants to run a command on {count, plural, one {# server} other {# servers}}"
+// in the language of msgs.
+func (msgs Messages) McpApproveRun(client string, count int) string {
+	return Catalog.Format(msgs.locale, "mcpApproveRun", map[string]any{"client": client, "count": count})
+}
+
+// McpApproveTask says "Task"
+// in the language the app shows.
+func McpApproveTask() string { return In(i18n.Locale()).McpApproveTask() }
+
+// McpApproveTask says "Task"
+// in the language of msgs.
+func (msgs Messages) McpApproveTask() string {
+	return Catalog.Format(msgs.locale, "mcpApproveTask", nil)
+}
+
+// McpApproveCommand says "Command"
+// in the language the app shows.
+func McpApproveCommand() string { return In(i18n.Locale()).McpApproveCommand() }
+
+// McpApproveCommand says "Command"
+// in the language of msgs.
+func (msgs Messages) McpApproveCommand() string {
+	return Catalog.Format(msgs.locale, "mcpApproveCommand", nil)
+}
+
+// McpApproveHosts says "Servers"
+// in the language the app shows.
+func McpApproveHosts() string { return In(i18n.Locale()).McpApproveHosts() }
+
+// McpApproveHosts says "Servers"
+// in the language of msgs.
+func (msgs Messages) McpApproveHosts() string {
+	return Catalog.Format(msgs.locale, "mcpApproveHosts", nil)
+}
+
+// McpApproveMoreHosts says "and {count} more"
+// in the language the app shows.
+func McpApproveMoreHosts(count int) string { return In(i18n.Locale()).McpApproveMoreHosts(count) }
+
+// McpApproveMoreHosts says "and {count} more"
+// in the language of msgs.
+func (msgs Messages) McpApproveMoreHosts(count int) string {
+	return Catalog.Format(msgs.locale, "mcpApproveMoreHosts", map[string]any{"count": count})
+}
+
+// McpApproveSudo says "It runs with sudo."
+// in the language the app shows.
+func McpApproveSudo() string { return In(i18n.Locale()).McpApproveSudo() }
+
+// McpApproveSudo says "It runs with sudo."
+// in the language of msgs.
+func (msgs Messages) McpApproveSudo() string {
+	return Catalog.Format(msgs.locale, "mcpApproveSudo", nil)
+}
+
+// McpApproveNote says "Finallyshell signs in with its saved credentials; the agent never sees passwords or keys. With no answer in 5 minutes…"
+// in the language the app shows.
+func McpApproveNote() string { return In(i18n.Locale()).McpApproveNote() }
+
+// McpApproveNote says "Finallyshell signs in with its saved credentials; the agent never sees passwords or keys. With no answer in 5 minutes…"
+// in the language of msgs.
+func (msgs Messages) McpApproveNote() string {
+	return Catalog.Format(msgs.locale, "mcpApproveNote", nil)
+}
+
+// McpDeny says "Deny"
+// in the language the app shows.
+func McpDeny() string { return In(i18n.Locale()).McpDeny() }
+
+// McpDeny says "Deny"
+// in the language of msgs.
+func (msgs Messages) McpDeny() string {
+	return Catalog.Format(msgs.locale, "mcpDeny", nil)
+}
+
+// McpAllowOnce says "Allow"
+// in the language the app shows.
+func McpAllowOnce() string { return In(i18n.Locale()).McpAllowOnce() }
+
+// McpAllowOnce says "Allow"
+// in the language of msgs.
+func (msgs Messages) McpAllowOnce() string {
+	return Catalog.Format(msgs.locale, "mcpAllowOnce", nil)
+}
+
+// McpAllowHour says "Allow for 1 Hour"
+// in the language the app shows.
+func McpAllowHour() string { return In(i18n.Locale()).McpAllowHour() }
+
+// McpAllowHour says "Allow for 1 Hour"
+// in the language of msgs.
+func (msgs Messages) McpAllowHour() string {
+	return Catalog.Format(msgs.locale, "mcpAllowHour", nil)
+}
+
+// McpAllowAlways says "Always Allow"
+// in the language the app shows.
+func McpAllowAlways() string { return In(i18n.Locale()).McpAllowAlways() }
+
+// McpAllowAlways says "Always Allow"
+// in the language of msgs.
+func (msgs Messages) McpAllowAlways() string {
+	return Catalog.Format(msgs.locale, "mcpAllowAlways", nil)
+}
+
+// McpHostKeyForAgent says "A coding agent's command is connecting to this server."
+// in the language the app shows.
+func McpHostKeyForAgent() string { return In(i18n.Locale()).McpHostKeyForAgent() }
+
+// McpHostKeyForAgent says "A coding agent's command is connecting to this server."
+// in the language of msgs.
+func (msgs Messages) McpHostKeyForAgent() string {
+	return Catalog.Format(msgs.locale, "mcpHostKeyForAgent", nil)
+}
+
+// McpAllowedAgents says "Agents allowed without asking"
+// in the language the app shows.
+func McpAllowedAgents() string { return In(i18n.Locale()).McpAllowedAgents() }
+
+// McpAllowedAgents says "Agents allowed without asking"
+// in the language of msgs.
+func (msgs Messages) McpAllowedAgents() string {
+	return Catalog.Format(msgs.locale, "mcpAllowedAgents", nil)
+}
+
+// McpAllowedNone says "None yet. Agents you choose “Always Allow” or “Allow for 1 Hour” for show here."
+// in the language the app shows.
+func McpAllowedNone() string { return In(i18n.Locale()).McpAllowedNone() }
+
+// McpAllowedNone says "None yet. Agents you choose “Always Allow” or “Allow for 1 Hour” for show here."
+// in the language of msgs.
+func (msgs Messages) McpAllowedNone() string {
+	return Catalog.Format(msgs.locale, "mcpAllowedNone", nil)
+}
+
+// McpAllowedAlways says "Always, since {time}"
+// in the language the app shows.
+func McpAllowedAlways(time_ string) string { return In(i18n.Locale()).McpAllowedAlways(time_) }
+
+// McpAllowedAlways says "Always, since {time}"
+// in the language of msgs.
+func (msgs Messages) McpAllowedAlways(time_ string) string {
+	return Catalog.Format(msgs.locale, "mcpAllowedAlways", map[string]any{"time": time_})
+}
+
+// McpAllowedUntil says "Until {time}"
+// in the language the app shows.
+func McpAllowedUntil(time_ string) string { return In(i18n.Locale()).McpAllowedUntil(time_) }
+
+// McpAllowedUntil says "Until {time}"
+// in the language of msgs.
+func (msgs Messages) McpAllowedUntil(time_ string) string {
+	return Catalog.Format(msgs.locale, "mcpAllowedUntil", map[string]any{"time": time_})
+}
+
+// McpRevoke says "Revoke"
+// in the language the app shows.
+func McpRevoke() string { return In(i18n.Locale()).McpRevoke() }
+
+// McpRevoke says "Revoke"
+// in the language of msgs.
+func (msgs Messages) McpRevoke() string {
+	return Catalog.Format(msgs.locale, "mcpRevoke", nil)
+}

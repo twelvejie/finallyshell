@@ -57,6 +57,24 @@ type Server struct {
 	shells      []*shell    // the shells opened, in order, under mu
 	silent      atomic.Bool // keepalives go unanswered
 	hangExec    atomic.Bool // exec requests are accepted and never run
+	// exec runs exec requests, set by RunExec; nil refuses them.
+	exec  atomic.Pointer[ExecFunc]
+	execs []string // the commands exec ran, in order, under mu
+}
+
+// ExecFunc runs an exec request's command, writing its output to out,
+// and returns its exit status.
+type ExecFunc func(command string, out io.Writer) int
+
+// RunExec makes the server run exec requests with fn, as a real server
+// runs them with the user's shell; without it they are refused.
+func (s *Server) RunExec(fn ExecFunc) { s.exec.Store(&fn) }
+
+// Execs are the commands exec requests ran, in order.
+func (s *Server) Execs() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.execs...)
 }
 
 // Start starts a server, which stops as the test ends, with every
@@ -363,6 +381,24 @@ func (s *Server) session(nc ssh.NewChannel, closed func()) {
 					start(func() { s.serveSFTP(ch) })
 				}
 			case "exec":
+				if fn := s.exec.Load(); fn != nil && !started && !s.hangExec.Load() {
+					var cmd struct{ Command string }
+					if ssh.Unmarshal(r.Payload, &cmd) != nil {
+						r.Reply(false, nil)
+						continue
+					}
+					r.Reply(true, nil)
+					s.mu.Lock()
+					s.execs = append(s.execs, cmd.Command)
+					s.mu.Unlock()
+					start(func() {
+						code := (*fn)(cmd.Command, ch)
+						ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{uint32(code)}))
+						ch.Close()
+					})
+					started = true
+					continue
+				}
 				hang := s.hangExec.Load() && !started
 				r.Reply(hang, nil)
 				started = started || hang
