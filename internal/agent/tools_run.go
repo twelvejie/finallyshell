@@ -28,6 +28,11 @@ type Request struct {
 	Hosts []Host
 	// Task is the goal the agent gave, "" when none.
 	Task string
+	// Detail is what changes, for the other tools: the fields a host
+	// change sets, a tunnel; secrets shown as "(set)".
+	Detail string
+	// Risky marks a change the window warns of, as deleting a host.
+	Risky bool
 }
 
 // Approver asks the user. Approve returns nil to go ahead, or why not,
@@ -218,61 +223,73 @@ func RegisterRunTools(s *Server, hosts HostsSource, allow *Allowances, approve A
 			if opts.MaxHosts > 0 && len(targets) > opts.MaxHosts {
 				return nil, Errorf("%d hosts is more than %d in one call; split it", len(targets), opts.MaxHosts)
 			}
-			timeout := opts.DefaultTimeout
-			if a.Timeout > 0 {
-				timeout = min(time.Duration(a.Timeout)*time.Second, opts.MaxTimeout)
-			}
-			conc := a.Concurrency
-			if conc <= 0 {
-				conc = opts.DefaultConcurrency
-			}
-			conc = max(1, min(conc, 32, len(targets)))
 			req := Request{Client: c.Client, Tool: "run_command", Command: a.Command, Sudo: a.Sudo, Task: strings.TrimSpace(a.Task)}
-			for _, h := range targets {
-				req.Hosts = append(req.Hosts, v.MakeHost(h))
-			}
 			req.Action = fmt.Sprintf("run on %d host(s): %s", len(targets), a.Command)
-			if !allow.Allowed(c.Client) {
-				if err := approve.Approve(ctx, req); err != nil {
-					return nil, err
-				}
+			results, err := approveAndRun(ctx, v, targets, req, allow, approve, run, opts, a.Timeout, a.Concurrency)
+			if err != nil {
+				return nil, err
 			}
-			command := a.Command
-			if a.Sudo {
-				command = "sudo -n sh -c " + shellQuote(a.Command)
-			}
-			results := make([]RunResult, len(targets))
-			sem := make(chan struct{}, conc)
-			var wg sync.WaitGroup
-			for i, h := range targets {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
-					select {
-					case sem <- struct{}{}:
-					case <-ctx.Done():
-						results[i] = RunResult{Host: h.Title(), ID: h.ID, Error: "canceled"}
-						return
-					}
-					defer func() { <-sem }()
-					hctx, cancel := context.WithTimeout(ctx, timeout)
-					defer cancel()
-					start := time.Now()
-					r := run(hctx, h, command)
-					r.Host, r.ID = h.Title(), h.ID
-					if r.DurationMS == 0 {
-						r.DurationMS = time.Since(start).Milliseconds()
-					}
-					if hctx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
-						r.ExitCode, r.Error = nil, fmt.Sprintf("timed out after %s", timeout)
-					}
-					results[i] = r
-				}()
-			}
-			wg.Wait()
 			return map[string]any{"results": results}, nil
 		},
 	})
+}
+
+// approveAndRun asks for req, unless its client is allowed now, then runs
+// req.Command on targets, as run_command does: with sudo -n when
+// req.Sudo, conc at a time, each with its timeout (seconds; 0 for the
+// default).
+func approveAndRun(ctx context.Context, v HostsView, targets []*config.Host, req Request, allow *Allowances, approve Approver,
+	run Runner, opts RunOptions, timeoutSec, conc int) ([]RunResult, error) {
+	timeout := opts.DefaultTimeout
+	if timeoutSec > 0 {
+		timeout = min(time.Duration(timeoutSec)*time.Second, opts.MaxTimeout)
+	}
+	if conc <= 0 {
+		conc = opts.DefaultConcurrency
+	}
+	conc = max(1, min(conc, 32, len(targets)))
+	for _, h := range targets {
+		req.Hosts = append(req.Hosts, v.MakeHost(h))
+	}
+	if !allow.Allowed(req.Client) {
+		if err := approve.Approve(ctx, req); err != nil {
+			return nil, err
+		}
+	}
+	command := req.Command
+	if req.Sudo {
+		command = "sudo -n sh -c " + shellQuote(req.Command)
+	}
+	results := make([]RunResult, len(targets))
+	sem := make(chan struct{}, conc)
+	var wg sync.WaitGroup
+	for i, h := range targets {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				results[i] = RunResult{Host: h.Title(), ID: h.ID, Error: "canceled"}
+				return
+			}
+			defer func() { <-sem }()
+			hctx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+			start := time.Now()
+			r := run(hctx, h, command)
+			r.Host, r.ID = h.Title(), h.ID
+			if r.DurationMS == 0 {
+				r.DurationMS = time.Since(start).Milliseconds()
+			}
+			if hctx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
+				r.ExitCode, r.Error = nil, fmt.Sprintf("timed out after %s", timeout)
+			}
+			results[i] = r
+		}()
+	}
+	wg.Wait()
+	return results, nil
 }
 
 // runTargets are the hosts a run names, each once, in the order named.

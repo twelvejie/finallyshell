@@ -10203,3 +10203,95 @@ func McpRevoke() string { return In(i18n.Locale()).McpRevoke() }
 func (msgs Messages) McpRevoke() string {
 	return Catalog.Format(msgs.locale, "mcpRevoke", nil)
 }
+
+// McpApproveQuick says "{client} wants to run a quick command on {count, plural, one {# server} other {# servers}}"
+// in the language the app shows.
+func McpApproveQuick(client string, count int) string {
+	return In(i18n.Locale()).McpApproveQuick(client, count)
+}
+
+// McpApproveQuick says "{client} wants to run a quick command on {count, plural, one {# server} other {# servers}}"
+// in the language of msgs.
+func (msgs Messages) McpApproveQuick(client string, count int) string {
+	return Catalog.Format(msgs.locale, "mcpApproveQuick", map[string]any{"client": client, "count": count})
+}
+
+// McpApproveAddHost says "{client} wants to add the server {name}"
+// in the language the app shows.
+func McpApproveAddHost(client string, name string) string {
+	return In(i18n.Locale()).McpApproveAddHost(client, name)
+}
+
+// McpApproveAddHost says "{client} wants to add the server {name}"
+// in the language of msgs.
+func (msgs Messages) McpApproveAddHost(client string, name string) string {
+	return Catalog.Format(msgs.locale, "mcpApproveAddHost", map[string]any{"client": client, "name": name})
+}
+
+// McpApproveUpdateHost says "{client} wants to change the server {name}"
+// in the language the app shows.
+func McpApproveUpdateHost(client string, name string) string {
+	return In(i18n.Locale()).McpApproveUpdateHost(client, name)
+}
+
+// McpApproveUpdateHost says "{client} wants to change the server {name}"
+// in the language of msgs.
+func (msgs Messages) McpApproveUpdateHost(client string, name string) string {
+	return Catalog.Format(msgs.locale, "mcpApproveUpdateHost", map[string]any{"client": client, "name": name})
+}
+
+// McpApproveRemoveHost says "{client} wants to delete the server {name}"
+// in the language the app shows.
+func McpApproveRemoveHost(client string, name string) string {
+	return In(i18n.Locale()).McpApproveRemoveHost(client, name)
+}
+
+// McpApproveRemoveHost says "{client} wants to delete the server {name}"
+// in the language of msgs.
+func (msgs Messages) McpApproveRemoveHost(client string, name string) string {
+	return Catalog.Format(msgs.locale, "mcpApproveRemoveHost", map[string]any{"client": client, "name": name})
+}
+
+// McpApproveStartTunnel says "{client} wants to start a tunnel on {name}"
+// in the language the app shows.
+func McpApproveStartTunnel(client string, name string) string {
+	return In(i18n.Locale()).McpApproveStartTunnel(client, name)
+}
+
+// McpApproveStartTunnel says "{client} wants to start a tunnel on {name}"
+// in the language of msgs.
+func (msgs Messages) McpApproveStartTunnel(client string, name string) string {
+	return Catalog.Format(msgs.locale, "mcpApproveStartTunnel", map[string]any{"client": client, "name": name})
+}
+
+// McpApproveStopTunnel says "{client} wants to stop a tunnel on {name}"
+// in the language the app shows.
+func McpApproveStopTunnel(client string, name string) string {
+	return In(i18n.Locale()).McpApproveStopTunnel(client, name)
+}
+
+// McpApproveStopTunnel says "{client} wants to stop a tunnel on {name}"
+// in the language of msgs.
+func (msgs Messages) McpApproveStopTunnel(client string, name string) string {
+	return Catalog.Format(msgs.locale, "mcpApproveStopTunnel", map[string]any{"client": client, "name": name})
+}
+
+// McpApproveChanges says "Changes"
+// in the language the app shows.
+func McpApproveChanges() string { return In(i18n.Locale()).McpApproveChanges() }
+
+// McpApproveChanges says "Changes"
+// in the language of msgs.
+func (msgs Messages) McpApproveChanges() string {
+	return Catalog.Format(msgs.locale, "mcpApproveChanges", nil)
+}
+
+// McpApproveRemove says "It moves to the deleted connections, where you can restore it."
+// in the language the app shows.
+func McpApproveRemove() string { return In(i18n.Locale()).McpApproveRemove() }
+
+// McpApproveRemove says "It moves to the deleted connections, where you can restore it."
+// in the language of msgs.
+func (msgs Messages) McpApproveRemove() string {
+	return Catalog.Format(msgs.locale, "mcpApproveRemove", nil)
+}
