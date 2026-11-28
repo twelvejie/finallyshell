@@ -90,8 +90,40 @@ type Server struct {
 	// Version is the app's version, for serverInfo; "dev" when empty.
 	Version string
 
-	mu    sync.RWMutex
-	tools map[string]Tool
+	mu        sync.RWMutex
+	tools     map[string]Tool
+	resources map[string]Resource
+}
+
+// Resource is a resource agents may read.
+type Resource struct {
+	URI, Name, Description, MimeType string
+	// Read returns its text; it runs on its own goroutine, as a tool does.
+	Read func(ctx context.Context) (string, error)
+}
+
+// RegisterResource adds r, replacing one with the same URI.
+func (s *Server) RegisterResource(r Resource) {
+	if r.URI == "" || r.Read == nil {
+		panic("agent: a resource needs a URI and a Read")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.resources == nil {
+		s.resources = map[string]Resource{}
+	}
+	s.resources[r.URI] = r
+}
+
+func (s *Server) resourceList() []Resource {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]Resource, 0, len(s.resources))
+	for _, r := range s.resources {
+		out = append(out, r)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].URI < out[j].URI })
+	return out
 }
 
 // NewServer is a server without tools.
@@ -315,13 +347,27 @@ func (s *Server) call(ctx context.Context, req request, ss *Session) (any, error
 		}
 		return runTool(ctx, t, Call{Client: ss.Client(), Arguments: p.Arguments}), nil
 	case "resources/list":
-		return map[string]any{"resources": []any{}}, nil
+		list := []map[string]any{}
+		for _, r := range s.resourceList() {
+			list = append(list, map[string]any{"uri": r.URI, "name": r.Name, "description": r.Description, "mimeType": r.MimeType})
+		}
+		return map[string]any{"resources": list}, nil
 	case "resources/read":
 		var p struct {
 			URI string `json:"uri"`
 		}
 		json.Unmarshal(req.Params, &p)
-		return nil, &rpcError{codeNoResource, "Unknown resource: " + p.URI}
+		s.mu.RLock()
+		r, ok := s.resources[p.URI]
+		s.mu.RUnlock()
+		if !ok {
+			return nil, &rpcError{codeNoResource, "Unknown resource: " + p.URI}
+		}
+		text, err := r.Read(ctx)
+		if err != nil {
+			return nil, &rpcError{codeInternalError, err.Error()}
+		}
+		return map[string]any{"contents": []any{map[string]any{"uri": r.URI, "mimeType": r.MimeType, "text": text}}}, nil
 	}
 	return nil, &rpcError{codeMethodNotFound, "Method not found: " + req.Method}
 }

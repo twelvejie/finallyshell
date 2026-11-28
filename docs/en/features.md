@@ -2400,9 +2400,20 @@ Agents never get a password, a private key or a passphrase: Finallyshell
 signs in with its own saved credentials. Anything that changes something
 or runs a command will ask you first.
 
-Not supported yet: the tools themselves (listing hosts, running commands,
-server metrics, the activity log), which come in later versions; an
-agent connecting over the network.
+The tools agents get, none of which needs your approval as they only
+read and return no secret:
+
+| Tool | What it does |
+|---|---|
+| `list_hosts` | The saved hosts: id, name, address, port, user, folder path, how each logs in (`password`, `key` with its file's path, `agent`), its jump host or proxy (`http://proxy:3128`, never its password), notes, when it was last connected and whether a session to it is open. Filters: `query` (name, address, user or notes) and `folder` (a path such as `Production/Web`, or one folder's name, subfolders included). |
+| `get_host` | One host by its id, name, address or `user@address` (with `:port` too). A name two hosts share is an error that lists them, so the agent uses the id rather than guess. |
+| `export_ssh_config` | The hosts, or those named, as OpenSSH `Host` blocks (`HostName`, `Port`, `User`, `IdentityFile`, `ProxyJump`, `ProxyCommand` through `nc`), for the agent's own `ssh` or `scp`. |
+
+The same list is the resource `finallyshell://hosts`. Deleted hosts are
+left out. Each call reads the hosts as they are in the app at that moment.
+
+Not supported yet: running commands, server metrics and the activity log,
+which come in later versions; an agent connecting over the network.
 
 ## Keyboard shortcuts
 

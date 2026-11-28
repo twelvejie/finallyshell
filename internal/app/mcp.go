@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -31,8 +32,39 @@ type mcpState struct {
 func (a *App) mcpServer() *agent.Server {
 	if a.mcp.server == nil {
 		a.mcp.server = agent.NewServer(a.plat.Updates().Version)
+		agent.RegisterHostTools(a.mcp.server, a.mcpHosts)
 	}
 	return a.mcp.server
+}
+
+// mcpHosts is a copy of the saved connections for a tool's goroutine,
+// taken on the UI thread, which owns them, and which open sessions are
+// connected.
+func (a *App) mcpHosts(ctx context.Context) (agent.HostsView, error) {
+	ch := make(chan agent.HostsView, 1)
+	a.post(func() {
+		st := &config.Store{Version: a.hosts.Version}
+		for _, f := range a.hosts.Folders {
+			c := *f
+			st.Folders = append(st.Folders, &c)
+		}
+		for _, h := range a.hosts.Hosts {
+			st.Hosts = append(st.Hosts, h.Clone())
+		}
+		conn := map[string]bool{}
+		for _, s := range a.sessions {
+			if s.Host != nil && s.client != nil {
+				conn[s.Host.ID] = true
+			}
+		}
+		ch <- agent.HostsView{Store: st, Connected: conn}
+	})
+	select {
+	case v := <-ch:
+		return v, nil
+	case <-ctx.Done():
+		return agent.HostsView{}, ctx.Err()
+	}
 }
 
 // mcpSocketPath is where agents reach the app.
