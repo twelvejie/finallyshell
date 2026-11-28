@@ -1651,5 +1651,29 @@
   "errAgentNoAddress": "No SSH agent: SSH_AUTH_SOCK is not set. Enter the agent's address in Options › General.",
   "errAgentNoKeys": "The SSH agent at {addr} has no keys",
   "errAgentRefused": "The server refused every key in the SSH agent",
-  "errAgentSign": "The SSH agent did not sign the login (denied, or it failed): {error}"
+  "errAgentSign": "The SSH agent did not sign the login (denied, or it failed): {error}",
+  "optionsMCP": "MCP",
+  "mcpAllow": "Allow coding agents to use servers through Finallyshell",
+  "mcpAllowNote": "Coding agents such as Claude Code and Codex can list your saved connections, read server status and, once you approve, run commands. Finallyshell signs in with its saved credentials; agents never get your passwords or private keys.",
+  "mcpRunning": "Running",
+  "mcpNotRunning": "Not running",
+  "mcpOtherCopy": "Another copy of Finallyshell is already serving agents",
+  "mcpError": "Could not start: {error}",
+  "@mcpError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpSetup": "Add to a coding agent",
+  "mcpCodex": "Codex (~/.codex/config.toml)",
+  "mcpOtherAgents": "Other agents: run {command} as a stdio MCP server",
+  "@mcpOtherAgents": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -9931,3 +9931,103 @@ func ErrAgentSign(error string) string { return In(i18n.Locale()).ErrAgentSign(e
 func (msgs Messages) ErrAgentSign(error string) string {
 	return Catalog.Format(msgs.locale, "errAgentSign", map[string]any{"error": error})
 }
+
+// OptionsMCP says "MCP"
+// in the language the app shows.
+func OptionsMCP() string { return In(i18n.Locale()).OptionsMCP() }
+
+// OptionsMCP says "MCP"
+// in the language of msgs.
+func (msgs Messages) OptionsMCP() string {
+	return Catalog.Format(msgs.locale, "optionsMCP", nil)
+}
+
+// McpAllow says "Allow coding agents to use servers through Finallyshell"
+// in the language the app shows.
+func McpAllow() string { return In(i18n.Locale()).McpAllow() }
+
+// McpAllow says "Allow coding agents to use servers through Finallyshell"
+// in the language of msgs.
+func (msgs Messages) McpAllow() string {
+	return Catalog.Format(msgs.locale, "mcpAllow", nil)
+}
+
+// McpAllowNote says "Coding agents such as Claude Code and Codex can list your saved connections, read server status and, once you approve…"
+// in the language the app shows.
+func McpAllowNote() string { return In(i18n.Locale()).McpAllowNote() }
+
+// McpAllowNote says "Coding agents such as Claude Code and Codex can list your saved connections, read server status and, once you approve…"
+// in the language of msgs.
+func (msgs Messages) McpAllowNote() string {
+	return Catalog.Format(msgs.locale, "mcpAllowNote", nil)
+}
+
+// McpRunning says "Running"
+// in the language the app shows.
+func McpRunning() string { return In(i18n.Locale()).McpRunning() }
+
+// McpRunning says "Running"
+// in the language of msgs.
+func (msgs Messages) McpRunning() string {
+	return Catalog.Format(msgs.locale, "mcpRunning", nil)
+}
+
+// McpNotRunning says "Not running"
+// in the language the app shows.
+func McpNotRunning() string { return In(i18n.Locale()).McpNotRunning() }
+
+// McpNotRunning says "Not running"
+// in the language of msgs.
+func (msgs Messages) McpNotRunning() string {
+	return Catalog.Format(msgs.locale, "mcpNotRunning", nil)
+}
+
+// McpOtherCopy says "Another copy of Finallyshell is already serving agents"
+// in the language the app shows.
+func McpOtherCopy() string { return In(i18n.Locale()).McpOtherCopy() }
+
+// McpOtherCopy says "Another copy of Finallyshell is already serving agents"
+// in the language of msgs.
+func (msgs Messages) McpOtherCopy() string {
+	return Catalog.Format(msgs.locale, "mcpOtherCopy", nil)
+}
+
+// McpError says "Could not start: {error}"
+// in the language the app shows.
+func McpError(error string) string { return In(i18n.Locale()).McpError(error) }
+
+// McpError says "Could not start: {error}"
+// in the language of msgs.
+func (msgs Messages) McpError(error string) string {
+	return Catalog.Format(msgs.locale, "mcpError", map[string]any{"error": error})
+}
+
+// McpSetup says "Add to a coding agent"
+// in the language the app shows.
+func McpSetup() string { return In(i18n.Locale()).McpSetup() }
+
+// McpSetup says "Add to a coding agent"
+// in the language of msgs.
+func (msgs Messages) McpSetup() string {
+	return Catalog.Format(msgs.locale, "mcpSetup", nil)
+}
+
+// McpCodex says "Codex (~/.codex/config.toml)"
+// in the language the app shows.
+func McpCodex() string { return In(i18n.Locale()).McpCodex() }
+
+// McpCodex says "Codex (~/.codex/config.toml)"
+// in the language of msgs.
+func (msgs Messages) McpCodex() string {
+	return Catalog.Format(msgs.locale, "mcpCodex", nil)
+}
+
+// McpOtherAgents says "Other agents: run {command} as a stdio MCP server"
+// in the language the app shows.
+func McpOtherAgents(command string) string { return In(i18n.Locale()).McpOtherAgents(command) }
+
+// McpOtherAgents says "Other agents: run {command} as a stdio MCP server"
+// in the language of msgs.
+func (msgs Messages) McpOtherAgents(command string) string {
+	return Catalog.Format(msgs.locale, "mcpOtherAgents", map[string]any{"command": command})
+}
