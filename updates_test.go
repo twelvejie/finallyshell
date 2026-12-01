@@ -8,7 +8,8 @@ import (
 
 // Installed copies accept only updates signed with the key whose public
 // half is in mygo.json, read from the latest release of the repository
-// there: changing either strands them at their version.
+// there: changing either strands them at their version. This fork
+// publishes its own releases, signed with its own key.
 func TestUpdatesConfig(t *testing.T) {
 	data, err := os.ReadFile("mygo.json")
 	if err != nil {
@@ -25,7 +26,7 @@ func TestUpdatesConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := cfg.Updates
-	if u.PublicKey != "fwcqse2POLiSdWytl0BHeURrztxcDObwmos+4IlTqHQ=" || u.GitHub != "TooonyChen/finallyshell" {
+	if u.PublicKey != "bzulz1VGPExGmSlbxgiwEMnQBo89qFOQJTzu/1NsI0g=" || u.GitHub != "twelvejie/finallyshell" {
 		t.Errorf("updates %+v", u)
 	}
 	if u.PrivateKey != "" {

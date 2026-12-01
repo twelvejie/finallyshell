@@ -9,7 +9,7 @@ import (
 
 // releasesURL is where the releases are published, for installs that do
 // not update themselves.
-const releasesURL = "https://github.com/TooonyChen/finallyshell/releases"
+const releasesURL = "https://github.com/twelvejie/finallyshell/releases"
 
 // UpdateStatus is what the app's updater knows, for the Updates row of
 // Options › General.

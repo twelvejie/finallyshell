@@ -6,7 +6,7 @@
   "out": "build",
   "i18n": { "dir": "locales", "source": "en" },
   "updates": {
-    "publicKey": "fwcqse2POLiSdWytl0BHeURrztxcDObwmos+4IlTqHQ=",
-    "github": "TooonyChen/finallyshell"
+    "publicKey": "bzulz1VGPExGmSlbxgiwEMnQBo89qFOQJTzu/1NsI0g=",
+    "github": "twelvejie/finallyshell"
   }
 }
