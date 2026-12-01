@@ -63,8 +63,8 @@ func TestLocalTerminalFromHeader(t *testing.T) {
 	nHosts := len(a.hosts.Live())
 	a.active = 1
 	tt.Frame()
-	if !tt.HasText(locales.OpenPanelTab()) {
-		t.Fatal("a session has no Open in its own tab")
+	if !tt.HasText(locales.MaximizePanel()) {
+		t.Fatal("a session has no Maximize panel")
 	}
 	if _, ok := tt.Find(locales.LocalTerminal()); !ok {
 		t.Fatalf("no Local terminal button; texts %q", tt.Texts())
@@ -88,7 +88,7 @@ func TestLocalTerminalFromHeader(t *testing.T) {
 	if tt.HasText("IP ") || tt.HasText(locales.UptimeUnknown()) {
 		t.Errorf("the monitor shows a server; texts %q", tt.Texts())
 	}
-	if tt.HasText(locales.OpenPanelTab()) {
+	if tt.HasText(locales.MaximizePanel()) {
 		t.Error("Open in its own tab offered for a local terminal")
 	}
 	if !tt.HasText(locales.LocalNotAvailable()) { // the Files tab

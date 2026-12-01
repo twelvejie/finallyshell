@@ -58,23 +58,9 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	if w := p.windows[spec.Parent]; spec.Parent != "" && w != nil {
 		parent = w.win
 	}
-	// Centered over the parent, as dialogs are, rather than on the
-	// screen. A sheet (Modal on macOS) and Wayland place it themselves.
-	b := parent.Bounds()
-	win := mygo.NewWindow(mygo.WindowOptions{
-		Title:           spec.Title(),
-		Width:           spec.Width,
-		Height:          spec.Height,
-		UseContentSize:  true,
-		MinWidth:        spec.MinWidth,
-		MinHeight:       spec.MinHeight,
-		X:               b.X + (b.Width-spec.Width)/2,
-		Y:               b.Y + (b.Height-spec.Height)/2,
-		Parent:          parent,
-		Modal:           spec.Modal,
-		DisableMinimize: true,
-		Content:         ui.View(view),
-	})
+	opts := secondaryWindowOptions(spec, parent, parent.Bounds())
+	opts.Content = ui.View(view)
+	win := mygo.NewWindow(opts)
 	child := &childWindow{win: win, title: spec.Title}
 	p.windows[spec.Kind] = child
 	// The window may ask first, as the editor does with unsaved changes,
@@ -92,6 +78,33 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	})
 }
 
+// secondaryWindowOptions are the options a secondary window opens with,
+// over parent, whose bounds are given. It is centered over the parent, as
+// dialogs are, rather than on the screen; a sheet (Modal on macOS) and
+// Wayland place it themselves. A window owned by its parent stays above
+// it, closes with it and cannot be minimized, as a dialog. A top-level
+// window is beside the main one, not above it: it has no owner, is not
+// modal and can be minimized, and whichever window is clicked comes to
+// the front.
+func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds mygo.Rectangle) mygo.WindowOptions {
+	opts := mygo.WindowOptions{
+		Title:          spec.Title(),
+		Width:          spec.Width,
+		Height:         spec.Height,
+		UseContentSize: true,
+		MinWidth:       spec.MinWidth,
+		MinHeight:      spec.MinHeight,
+		X:              bounds.X + (bounds.Width-spec.Width)/2,
+		Y:              bounds.Y + (bounds.Height-spec.Height)/2,
+	}
+	if !spec.TopLevel {
+		opts.Parent = parent
+		opts.Modal = spec.Modal
+		opts.DisableMinimize = true
+	}
+	return opts
+}
+
 func (p *platform) RetitleWindow(kind app.WindowKind) {
 	if w := p.windows[kind]; w != nil {
 		w.win.SetTitle(w.title())
@@ -104,8 +117,21 @@ func (p *platform) FocusWindow(kind app.WindowKind) {
 		return
 	}
 	if w := p.windows[kind]; w != nil {
-		w.win.Focus() // restores it too, and makes it the key window
+		bringToFront(w.win)
 	}
+}
+
+// bringToFront makes w the key window, out of the taskbar or Dock first
+// when it is minimized, as a top-level window can be.
+func bringToFront(w interface {
+	IsMinimized() bool
+	Restore()
+	Focus()
+}) {
+	if w.IsMinimized() {
+		w.Restore()
+	}
+	w.Focus()
 }
 
 func (p *platform) CloseWindow(kind app.WindowKind) {
@@ -264,8 +290,6 @@ func main() {
 		}
 		return
 	}
-	// Before the first window: MyGo reads MYGO_GPU when it makes one.
-	useMemoryRendering()
 	// One instance at a time: launching the app again brings the running
 	// one's window back, from the tray too (raise), and two instances never
 	// write hosts.json and settings.json over each other. This runs before
@@ -310,7 +334,9 @@ func main() {
 				e.PreventDefault()
 			}
 		})
-		// Its children close with it, before this runs.
+		// Its children close with it, before this runs; CloseAll closes
+		// the top-level windows, which have no parent: the file editor
+		// and the panels' windows.
 		plat.win.OnClosed(func() {
 			if plat.tray != nil {
 				plat.tray.Destroy()
@@ -318,12 +344,11 @@ func main() {
 			}
 			a.CloseAll()
 		})
-		// The Dock icon (macOS) shows the window hidden in the tray.
-		mygo.App.OnActivate(func(hasVisibleWindows bool) {
-			if !hasVisibleWindows {
-				plat.showMain()
-			}
-		})
+		// The Dock icon (macOS) shows the window hidden in the tray, also
+		// while another window is visible: the file editor stays open
+		// with unsaved changes when the main window hides. showMain does
+		// nothing when the window is not in the tray.
+		mygo.App.OnActivate(func(bool) { plat.showMain() })
 		mygo.App.OnSecondInstance(func([]string, string) { plat.raise() })
 		mygo.App.OnLocaleChanged(func(string) {
 			plat.retitle()

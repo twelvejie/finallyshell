@@ -101,6 +101,8 @@ type Settings struct {
 	// NoConfirmClose quits without asking while sessions are open; by
 	// default closing the window, or quitting, asks first.
 	NoConfirmClose bool `json:"noConfirmClose,omitempty"`
+	// ConfirmCloseSession asks before closing a connected or connecting SSH session.
+	ConfirmCloseSession bool `json:"confirmCloseSession,omitempty"`
 	// KeepAliveSeconds is the seconds between the keepalives sent on
 	// each connection: 0, as a file without it reads, for
 	// DefaultKeepAliveSeconds, and KeepAliveOff (any negative number)
@@ -223,6 +225,11 @@ type Settings struct {
 	// "<publisher>.<extension>/<theme>" for one installed from a VSIX or in
 	// an editor such as VS Code.
 	FileIconTheme string `json:"fileIconTheme,omitempty"`
+	// SFTPQuickDelete shows the opt-in Fast Delete (rm) menu item on this device.
+	SFTPQuickDelete bool `json:"sftpQuickDelete,omitempty"`
+	// NoConfirmSFTPQuickDelete starts fast deletion without a confirmation.
+	// By default both delete actions ask first.
+	NoConfirmSFTPQuickDelete bool `json:"noConfirmSftpQuickDelete,omitempty"`
 	// NoFollowTerminalDir keeps the file panel where the user browsed it
 	// when the shell's working directory changes; by default the panel
 	// goes to it (the toggle in the panel's toolbar).

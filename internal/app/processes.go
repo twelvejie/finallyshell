@@ -813,7 +813,7 @@ func signalErrorText(err error) string {
 // the main window: dialogs calls it.
 func (a *App) signalDialogs(c *ui.Context) {
 	d := a.processes.dlg
-	if d == nil {
+	if d == nil || !a.dialogHere(d.s) && slices.Contains(a.sessions, d.s) {
 		return
 	}
 	open := true

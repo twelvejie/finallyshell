@@ -24,7 +24,7 @@ pull requests) are in [CONTRIBUTING.md](../../CONTRIBUTING.md) and
 
 ## Running
 
-Finallyshell needs Go 1.27.3 or later. The UI is
+Finallyshell needs Go 1.27.4 or later. The UI is
 [MyGo](https://github.com/egoist/mygo)'s native UI, and the terminal is
 MyGo's terminal plugin, built on libghostty-vt, which is loaded at run
 time, so no cgo is needed.
@@ -361,7 +361,7 @@ internal/
     session.go       one session: connection, terminal, monitor, SFTP; translating error messages
     sidebar.go       left side: monitor panel, vertical session list
     conntree.go      the left panel's Connections page: the switch between its pages, the connection manager's tree in one column, the folders kept open
-    paneltab.go      panel rows: a session's bottom panel in a row of the list of its own, sharing the session's connection (connSession)
+    paneltab.go      the bottom panel maximized in place of the terminal, or in a window of its own with a row in the list, sharing the session's connection (connSession)
     local.go         local terminals: a tab running a program on this computer (no Host), opening and starting it, what the monitor and the panel's pages show for it, its option
     agenticon.go     the logo of the coding agent running in a session's shell, on its row: the reads the shell's follower (shelldir.go) does for it, the Session tabs option
     netifaces.go     the network graph's interface menu: its label, choosing interfaces and keeping the choice per host
@@ -377,6 +377,8 @@ internal/
     start.go         new tab: quick connect, search, clearing recent connections
     splits.go        split dividers: minimum sizes of the areas, saving and restoring sizes, a split sized from its end edge
     files.go         file panel: folder tree, file table, drop to upload
+    file_sort.go     session-local header sorting, precomputed text keys and row indices
+    file_search.go   the folder search: the toolbar's field, and the rows derived from sort and filter
     fileops.go       rename, delete, new folder and file: their dialog and the tree's menu
     fileicons.go     icon themes in the file panel: background loading, showing icons, installing and removing
     options_fileicons.go the File manager › File icon theme page
@@ -434,10 +436,12 @@ other.
 As in FinalShell, settings-type dialogs are separate windows (MyGo child
 windows, `WindowOptions.Parent`), not overlays inside the main window. They
 are currently the Options window, the connection manager, the connection
-editor, the "Import connections" window and the file editor. All are
-child windows of the main window, except the connection editor and the
-import window when opened from the connection manager: those are modal
-child windows of the connection manager, as in FinalShell. As a result:
+editor and the "Import connections" window. All are child windows of the
+main window, except the connection editor and the import window when
+opened from the connection manager: those are modal child windows of the
+connection manager, as in FinalShell. The file editor and a panel's window
+open through the same code but are top-level windows (`TopLevel`, below),
+as one works in them for long. As a result:
 
 - On macOS the editor is a sheet of the connection manager. It covers the
   connection manager and does not block the main window. A sheet has no
@@ -464,9 +468,15 @@ How child windows work:
   `WindowSpec` gives the title (a function from locales, fetched again when
   the language changes), the content size, the minimum size, the parent
   window (the main window by default) and whether it is modal.
+  `TopLevel` makes it a window beside the main one instead of a child: no
+  owner, not modal, minimizable, and whichever window is clicked comes to
+  the front. The file editor and the panels' windows are top-level; their
+  questions are drawn in their own views, so none opens behind them.
 - Esc in a window (and Cmd+W on macOS), or `a.closeWindow(kind)`, closes
   it. Closing a parent window closes its child windows; closing the main
-  window closes all child windows. `WindowSpec.OwnKeys` leaves Esc and
+  window closes all child windows, and `App.CloseAll`, which the main
+  window calls as it closes, closes the top-level ones, which MyGo does
+  not close with it. `WindowSpec.OwnKeys` leaves Esc and
   Cmd+W to the window itself (the file editor uses Cmd+W to close a tab).
   `CloseRequested` asks the window first when the user clicks the close
   button, and the window stays open if it returns false (the editor asks
@@ -491,6 +501,16 @@ not yet tried one by one on real machines):
 | Linux | GTK `transient_for` the parent | `gtk_window_set_modal`: GTK blocks input to every other window of the app, not only the parent. Under Wayland, the compositor decides window positions |
 
 Child windows open centered over their parent and cannot be minimized.
+
+A top-level window has no `Parent` in MyGo and can be minimized (read in
+the MyGo v0.10.0 backend code, not tried on real machines): on Windows it
+has no owner, so it is not kept above the main window, has a taskbar
+button of its own, and stays where it is when the main window is
+minimized; on macOS it is an `NSWindow` that MyGo neither orders above
+the main window nor hides with it, and it minimizes into the Dock; on
+Linux it is not `transient_for` any window. It still
+opens centered over the main window, except under Wayland.
+`Platform.FocusWindow` restores a minimized window before focusing it.
 
 ## Adding an options page
 
@@ -583,6 +603,21 @@ children; the view (`paneview.go`) lays them out with nested
   same with the local program. A split opens one more shell on the
   session's client (`splitPane`), off the UI thread, and adds the pane
   only once it is there.
+- SSH reconnect ends the transport (`pane.stopShell`) while keeping the
+  old terminal visible until the replacement is installed. Off the UI
+  thread, `restorePaneHistory` waits for its reader to finish, exports
+  MyGo's styled `History`, and feeds it to the replacement at the same
+  width. `paneConn` gates incoming output until restoration and UI
+  installation are complete. Cancellation also disposes terminals still
+  awaiting installation; the UI stops that disposal before taking
+  ownership. `pane.end` disposes both transport and
+  emulator when a pane/tab closes. Local reconnect keeps its existing
+  disposal behavior.
+- Ended alternate-screen modes 47/1047/1049 recover the whole main
+  screen before history export, even if their cursor had moved above
+  retained text. File reads apply results only while their SFTP client
+  is current; canceled connection attempts cannot overwrite the new
+  panel, and ending a connection clears its loading and tree-busy flags.
 - A pane's terminal ends (`paneExited`): with other panes and the client
   alive, which a keepalive request on the connection tells, the pane
   closes; otherwise the session is lost, as with one terminal, and keeps

@@ -64,8 +64,8 @@ func TestBottomPanelButton(t *testing.T) {
 	if got := tt.Image().RGBAAt(termBgX, lowSpotY); got != termBg {
 		t.Errorf("the terminal does not take the height: %v, want %v", got, termBg)
 	}
-	if _, ok := tt.Find(locales.OpenPanelTab()); !ok {
-		t.Error("no Open in its own tab on the collapsed row")
+	if _, ok := tt.Find(locales.MaximizePanel()); !ok {
+		t.Error("no Maximize panel on the collapsed row")
 	}
 	saveShot(t, tt, "panel-collapsed-en.png")
 
@@ -175,17 +175,18 @@ func TestBottomPanelOpenedByTabs(t *testing.T) {
 		t.Errorf("after the monitor's click: hidden %v, tab %d", a.bottomHidden, a.bottomTab)
 	}
 
-	// A panel row is the panel itself: it shows its page while the panel
-	// under the terminal is collapsed, without the button or the menu,
-	// and its tabs leave the setting alone.
+	// A maximized panel is the panel itself: it shows its page while the
+	// panel under the terminal is collapsed, without the button or the
+	// menu, and its tabs leave the setting alone.
 	a.setBottomPanelHidden(true)
-	a.openPanelTab(web, tabNetwork)
+	a.bottomTab = tabNetwork
+	a.setPanelMaximized(web, true)
 	tt.Frame()
 	if _, ok := tt.Find(locales.ShowPanel()); ok {
-		t.Error("Show panel on a panel row")
+		t.Error("Show panel on a maximized panel")
 	}
-	if r, ok := tt.Find(locales.BackToTerminal()); !ok || r.Y > 40 {
-		t.Errorf("the panel row's tab row at %+v, %v", r, ok)
+	if r, ok := tt.Find(locales.RestorePanel()); !ok || r.Y > 40 {
+		t.Errorf("the maximized panel's tab row at %+v, %v", r, ok)
 	}
 	k := a.shortcut(scBottomPanel)
 	tt.Key(k.Mods, k.Key)
@@ -194,8 +195,8 @@ func TestBottomPanelOpenedByTabs(t *testing.T) {
 	}
 	tt.Click("mysqld")
 	tt.Frame()
-	if !a.bottomHidden || a.current().panelTab != tabProcesses {
-		t.Errorf("on the panel row: hidden %v, panel tab %d", a.bottomHidden, a.current().panelTab)
+	if !a.bottomHidden || a.bottomTab != tabProcesses {
+		t.Errorf("maximized: hidden %v, tab %d", a.bottomHidden, a.bottomTab)
 	}
 }
 

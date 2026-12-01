@@ -512,8 +512,9 @@ func TestProcessesSplitSizesPersist(t *testing.T) {
 
 func TestNetworkSplitSizePersists(t *testing.T) {
 	a, _, s, _, _, tt := networkApp(t)
-	// In the panel's tab of its own, which shares the sessions' size.
-	a.openPanelTab(s, tabNetwork)
+	// With the panel maximized, which shares the size.
+	a.bottomTab = tabNetwork
+	a.setPanelMaximized(s, true)
 	a.openNetTab(s, netGroup(t, s, "0.0.0.0:80"))
 	tt.Frame()
 	testTabDividers(t, a, tt, []tabDivider{{

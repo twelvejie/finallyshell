@@ -18,7 +18,17 @@ func (a *App) dialogs(c *ui.Context) {
 			s.hostKeyQ = nil
 		}
 	}
-	if d := a.fileDlg; d != nil {
+	a.panelDialogs(c)
+	// The Connections page's names and questions (conntree.go).
+	a.managerPromptView(c, &a.connTree)
+	a.managerQuestionView(c, &a.connTree)
+}
+
+// panelDialogs are the dialogs the bottom panel raises, in the window
+// that shows the panel of their session: the main window, or the
+// session's panel window (paneltab.go).
+func (a *App) panelDialogs(c *ui.Context) {
+	if d := a.fileDlg; d != nil && a.dialogHere(d.sess) {
 		open := true
 		ui.Modal(c, &open, func() { a.fileDialogView(c, d) })
 		// Closed, or its session is gone.
@@ -26,7 +36,7 @@ func (a *App) dialogs(c *ui.Context) {
 			a.closeFileDialog(d)
 		}
 	}
-	if q := a.replace; q != nil {
+	if q := a.replace; q != nil && a.dialogHere(q.sess) {
 		open := true
 		ui.Modal(c, &open, func() { a.replaceView(c, q) })
 		if !open {
@@ -38,9 +48,6 @@ func (a *App) dialogs(c *ui.Context) {
 	a.signalDialogs(c)
 	a.sendAskDialog(c)
 	a.traceDialogs(c)
-	// The Connections page's names and questions (conntree.go).
-	a.managerPromptView(c, &a.connTree)
-	a.managerQuestionView(c, &a.connTree)
 }
 
 func (a *App) passwordView(c *ui.Context) {

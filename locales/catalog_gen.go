@@ -582,6 +582,36 @@ func (msgs Messages) SearchConnections() string {
 	return Catalog.Format(msgs.locale, "searchConnections", nil)
 }
 
+// SearchFiles says "Search files"
+// in the language the app shows.
+func SearchFiles() string { return In(i18n.Locale()).SearchFiles() }
+
+// SearchFiles says "Search files"
+// in the language of msgs.
+func (msgs Messages) SearchFiles() string {
+	return Catalog.Format(msgs.locale, "searchFiles", nil)
+}
+
+// NoMatchingFiles says "No matching files"
+// in the language the app shows.
+func NoMatchingFiles() string { return In(i18n.Locale()).NoMatchingFiles() }
+
+// NoMatchingFiles says "No matching files"
+// in the language of msgs.
+func (msgs Messages) NoMatchingFiles() string {
+	return Catalog.Format(msgs.locale, "noMatchingFiles", nil)
+}
+
+// ClearFileSearch says "Clear search"
+// in the language the app shows.
+func ClearFileSearch() string { return In(i18n.Locale()).ClearFileSearch() }
+
+// ClearFileSearch says "Clear search"
+// in the language of msgs.
+func (msgs Messages) ClearFileSearch() string {
+	return Catalog.Format(msgs.locale, "clearFileSearch", nil)
+}
+
 // ConnTreeEmpty says "No connections yet. Click + to add one."
 // in the language the app shows.
 func ConnTreeEmpty() string { return In(i18n.Locale()).ConnTreeEmpty() }
@@ -670,6 +700,36 @@ func CloseSession() string { return In(i18n.Locale()).CloseSession() }
 // in the language of msgs.
 func (msgs Messages) CloseSession() string {
 	return Catalog.Format(msgs.locale, "closeSession", nil)
+}
+
+// CloseAllSessions says "Close all"
+// in the language the app shows.
+func CloseAllSessions() string { return In(i18n.Locale()).CloseAllSessions() }
+
+// CloseAllSessions says "Close all"
+// in the language of msgs.
+func (msgs Messages) CloseAllSessions() string {
+	return Catalog.Format(msgs.locale, "closeAllSessions", nil)
+}
+
+// ConfirmCloseAllSessionsTitle says "Close all sessions?"
+// in the language the app shows.
+func ConfirmCloseAllSessionsTitle() string { return In(i18n.Locale()).ConfirmCloseAllSessionsTitle() }
+
+// ConfirmCloseAllSessionsTitle says "Close all sessions?"
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseAllSessionsTitle() string {
+	return Catalog.Format(msgs.locale, "confirmCloseAllSessionsTitle", nil)
+}
+
+// ConfirmCloseAllSessionsNote says "This will end every session and cancel any active file transfers."
+// in the language the app shows.
+func ConfirmCloseAllSessionsNote() string { return In(i18n.Locale()).ConfirmCloseAllSessionsNote() }
+
+// ConfirmCloseAllSessionsNote says "This will end every session and cancel any active file transfers."
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseAllSessionsNote() string {
+	return Catalog.Format(msgs.locale, "confirmCloseAllSessionsNote", nil)
 }
 
 // StatusConnecting says "Connecting…"
@@ -4126,6 +4186,26 @@ func (msgs Messages) OptionConfirmCloseNote() string {
 	return Catalog.Format(msgs.locale, "optionConfirmCloseNote", nil)
 }
 
+// OptionConfirmCloseSession says "Confirm before closing SSH sessions"
+// in the language the app shows.
+func OptionConfirmCloseSession() string { return In(i18n.Locale()).OptionConfirmCloseSession() }
+
+// OptionConfirmCloseSession says "Confirm before closing SSH sessions"
+// in the language of msgs.
+func (msgs Messages) OptionConfirmCloseSession() string {
+	return Catalog.Format(msgs.locale, "optionConfirmCloseSession", nil)
+}
+
+// OptionConfirmCloseSessionNote says "Asks when the SSH session is connected or connecting."
+// in the language the app shows.
+func OptionConfirmCloseSessionNote() string { return In(i18n.Locale()).OptionConfirmCloseSessionNote() }
+
+// OptionConfirmCloseSessionNote says "Asks when the SSH session is connected or connecting."
+// in the language of msgs.
+func (msgs Messages) OptionConfirmCloseSessionNote() string {
+	return Catalog.Format(msgs.locale, "optionConfirmCloseSessionNote", nil)
+}
+
 // OptionsConnections says "Connections"
 // in the language the app shows.
 func OptionsConnections() string { return In(i18n.Locale()).OptionsConnections() }
@@ -4746,6 +4826,28 @@ func (msgs Messages) OptionAgentIconsNote() string {
 	return Catalog.Format(msgs.locale, "optionAgentIconsNote", nil)
 }
 
+// ConfirmCloseSessionTitle says "Close SSH session ‘{name}’?"
+// in the language the app shows.
+func ConfirmCloseSessionTitle(name string) string {
+	return In(i18n.Locale()).ConfirmCloseSessionTitle(name)
+}
+
+// ConfirmCloseSessionTitle says "Close SSH session ‘{name}’?"
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseSessionTitle(name string) string {
+	return Catalog.Format(msgs.locale, "confirmCloseSessionTitle", map[string]any{"name": name})
+}
+
+// ConfirmCloseSessionNote says "This will end the SSH connection and cancel any active file transfers."
+// in the language the app shows.
+func ConfirmCloseSessionNote() string { return In(i18n.Locale()).ConfirmCloseSessionNote() }
+
+// ConfirmCloseSessionNote says "This will end the SSH connection and cancel any active file transfers."
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseSessionNote() string {
+	return Catalog.Format(msgs.locale, "confirmCloseSessionNote", nil)
+}
+
 // ConfirmQuitTitle says "Quit Finallyshell?"
 // in the language the app shows.
 func ConfirmQuitTitle() string { return In(i18n.Locale()).ConfirmQuitTitle() }
@@ -5194,6 +5296,16 @@ func EditorLineEndings() string { return In(i18n.Locale()).EditorLineEndings() }
 // in the language of msgs.
 func (msgs Messages) EditorLineEndings() string {
 	return Catalog.Format(msgs.locale, "editorLineEndings", nil)
+}
+
+// EditorMixedEndings says "Mixed"
+// in the language the app shows.
+func EditorMixedEndings() string { return In(i18n.Locale()).EditorMixedEndings() }
+
+// EditorMixedEndings says "Mixed"
+// in the language of msgs.
+func (msgs Messages) EditorMixedEndings() string {
+	return Catalog.Format(msgs.locale, "editorMixedEndings", nil)
 }
 
 // EditorUnsavedTitle says "Save the changes to {name}?"
@@ -7074,6 +7186,66 @@ func (msgs Messages) OptionsFileManager() string {
 	return Catalog.Format(msgs.locale, "optionsFileManager", nil)
 }
 
+// OptionSftpQuickDelete says "Enable Fast Delete (rm)"
+// in the language the app shows.
+func OptionSftpQuickDelete() string { return In(i18n.Locale()).OptionSftpQuickDelete() }
+
+// OptionSftpQuickDelete says "Enable Fast Delete (rm)"
+// in the language of msgs.
+func (msgs Messages) OptionSftpQuickDelete() string {
+	return Catalog.Format(msgs.locale, "optionSftpQuickDelete", nil)
+}
+
+// OptionSftpQuickDeleteNote says "Runs rm over SSH on the remote server to speed up deletion of large numbers of files and folders."
+// in the language the app shows.
+func OptionSftpQuickDeleteNote() string { return In(i18n.Locale()).OptionSftpQuickDeleteNote() }
+
+// OptionSftpQuickDeleteNote says "Runs rm over SSH on the remote server to speed up deletion of large numbers of files and folders."
+// in the language of msgs.
+func (msgs Messages) OptionSftpQuickDeleteNote() string {
+	return Catalog.Format(msgs.locale, "optionSftpQuickDeleteNote", nil)
+}
+
+// OptionConfirmSftpQuickDelete says "Confirm before fast deletion"
+// in the language the app shows.
+func OptionConfirmSftpQuickDelete() string { return In(i18n.Locale()).OptionConfirmSftpQuickDelete() }
+
+// OptionConfirmSftpQuickDelete says "Confirm before fast deletion"
+// in the language of msgs.
+func (msgs Messages) OptionConfirmSftpQuickDelete() string {
+	return Catalog.Format(msgs.locale, "optionConfirmSftpQuickDelete", nil)
+}
+
+// SftpRegularDelete says "Regular Delete"
+// in the language the app shows.
+func SftpRegularDelete() string { return In(i18n.Locale()).SftpRegularDelete() }
+
+// SftpRegularDelete says "Regular Delete"
+// in the language of msgs.
+func (msgs Messages) SftpRegularDelete() string {
+	return Catalog.Format(msgs.locale, "sftpRegularDelete", nil)
+}
+
+// SftpQuickDelete says "Fast Delete (rm)"
+// in the language the app shows.
+func SftpQuickDelete() string { return In(i18n.Locale()).SftpQuickDelete() }
+
+// SftpQuickDelete says "Fast Delete (rm)"
+// in the language of msgs.
+func (msgs Messages) SftpQuickDelete() string {
+	return Catalog.Format(msgs.locale, "sftpQuickDelete", nil)
+}
+
+// SftpQuickDeleteWarning says "This runs rm -rf on the server. Once deletion starts, Cancel may not stop it on older SSH servers."
+// in the language the app shows.
+func SftpQuickDeleteWarning() string { return In(i18n.Locale()).SftpQuickDeleteWarning() }
+
+// SftpQuickDeleteWarning says "This runs rm -rf on the server. Once deletion starts, Cancel may not stop it on older SSH servers."
+// in the language of msgs.
+func (msgs Messages) SftpQuickDeleteWarning() string {
+	return Catalog.Format(msgs.locale, "sftpQuickDeleteWarning", nil)
+}
+
 // OptionsFileIcons says "File icon theme"
 // in the language the app shows.
 func OptionsFileIcons() string { return In(i18n.Locale()).OptionsFileIcons() }
@@ -7312,6 +7484,96 @@ func OpenFolder() string { return In(i18n.Locale()).OpenFolder() }
 // in the language of msgs.
 func (msgs Messages) OpenFolder() string {
 	return Catalog.Format(msgs.locale, "openFolder", nil)
+}
+
+// ChangePermissions says "Change permissions…"
+// in the language the app shows.
+func ChangePermissions() string { return In(i18n.Locale()).ChangePermissions() }
+
+// ChangePermissions says "Change permissions…"
+// in the language of msgs.
+func (msgs Messages) ChangePermissions() string {
+	return Catalog.Format(msgs.locale, "changePermissions", nil)
+}
+
+// ChangePermissionsTitle says "Change permissions"
+// in the language the app shows.
+func ChangePermissionsTitle() string { return In(i18n.Locale()).ChangePermissionsTitle() }
+
+// ChangePermissionsTitle says "Change permissions"
+// in the language of msgs.
+func (msgs Messages) ChangePermissionsTitle() string {
+	return Catalog.Format(msgs.locale, "changePermissionsTitle", nil)
+}
+
+// PermissionOwner says "Owner"
+// in the language the app shows.
+func PermissionOwner() string { return In(i18n.Locale()).PermissionOwner() }
+
+// PermissionOwner says "Owner"
+// in the language of msgs.
+func (msgs Messages) PermissionOwner() string {
+	return Catalog.Format(msgs.locale, "permissionOwner", nil)
+}
+
+// PermissionGroup says "Group"
+// in the language the app shows.
+func PermissionGroup() string { return In(i18n.Locale()).PermissionGroup() }
+
+// PermissionGroup says "Group"
+// in the language of msgs.
+func (msgs Messages) PermissionGroup() string {
+	return Catalog.Format(msgs.locale, "permissionGroup", nil)
+}
+
+// PermissionOthers says "Others"
+// in the language the app shows.
+func PermissionOthers() string { return In(i18n.Locale()).PermissionOthers() }
+
+// PermissionOthers says "Others"
+// in the language of msgs.
+func (msgs Messages) PermissionOthers() string {
+	return Catalog.Format(msgs.locale, "permissionOthers", nil)
+}
+
+// PermissionRead says "Read"
+// in the language the app shows.
+func PermissionRead() string { return In(i18n.Locale()).PermissionRead() }
+
+// PermissionRead says "Read"
+// in the language of msgs.
+func (msgs Messages) PermissionRead() string {
+	return Catalog.Format(msgs.locale, "permissionRead", nil)
+}
+
+// PermissionWrite says "Write"
+// in the language the app shows.
+func PermissionWrite() string { return In(i18n.Locale()).PermissionWrite() }
+
+// PermissionWrite says "Write"
+// in the language of msgs.
+func (msgs Messages) PermissionWrite() string {
+	return Catalog.Format(msgs.locale, "permissionWrite", nil)
+}
+
+// PermissionExecute says "Execute"
+// in the language the app shows.
+func PermissionExecute() string { return In(i18n.Locale()).PermissionExecute() }
+
+// PermissionExecute says "Execute"
+// in the language of msgs.
+func (msgs Messages) PermissionExecute() string {
+	return Catalog.Format(msgs.locale, "permissionExecute", nil)
+}
+
+// SymlinkPermissions says "Permissions cannot be changed on a symbolic link."
+// in the language the app shows.
+func SymlinkPermissions() string { return In(i18n.Locale()).SymlinkPermissions() }
+
+// SymlinkPermissions says "Permissions cannot be changed on a symbolic link."
+// in the language of msgs.
+func (msgs Messages) SymlinkPermissions() string {
+	return Catalog.Format(msgs.locale, "symlinkPermissions", nil)
 }
 
 // RenameFileTitle says "Rename “{name}”"
@@ -8602,24 +8864,44 @@ func (msgs Messages) OptionTraceNote() string {
 	return Catalog.Format(msgs.locale, "optionTraceNote", nil)
 }
 
-// OpenPanelTab says "Open in its own tab"
+// MaximizePanel says "Maximize panel"
 // in the language the app shows.
-func OpenPanelTab() string { return In(i18n.Locale()).OpenPanelTab() }
+func MaximizePanel() string { return In(i18n.Locale()).MaximizePanel() }
 
-// OpenPanelTab says "Open in its own tab"
+// MaximizePanel says "Maximize panel"
 // in the language of msgs.
-func (msgs Messages) OpenPanelTab() string {
-	return Catalog.Format(msgs.locale, "openPanelTab", nil)
+func (msgs Messages) MaximizePanel() string {
+	return Catalog.Format(msgs.locale, "maximizePanel", nil)
 }
 
-// BackToTerminal says "Back to terminal"
+// RestorePanel says "Restore panel"
 // in the language the app shows.
-func BackToTerminal() string { return In(i18n.Locale()).BackToTerminal() }
+func RestorePanel() string { return In(i18n.Locale()).RestorePanel() }
 
-// BackToTerminal says "Back to terminal"
+// RestorePanel says "Restore panel"
 // in the language of msgs.
-func (msgs Messages) BackToTerminal() string {
-	return Catalog.Format(msgs.locale, "backToTerminal", nil)
+func (msgs Messages) RestorePanel() string {
+	return Catalog.Format(msgs.locale, "restorePanel", nil)
+}
+
+// OpenPanelWindow says "Open in new window"
+// in the language the app shows.
+func OpenPanelWindow() string { return In(i18n.Locale()).OpenPanelWindow() }
+
+// OpenPanelWindow says "Open in new window"
+// in the language of msgs.
+func (msgs Messages) OpenPanelWindow() string {
+	return Catalog.Format(msgs.locale, "openPanelWindow", nil)
+}
+
+// ShowPanelWindow says "Show window"
+// in the language the app shows.
+func ShowPanelWindow() string { return In(i18n.Locale()).ShowPanelWindow() }
+
+// ShowPanelWindow says "Show window"
+// in the language of msgs.
+func (msgs Messages) ShowPanelWindow() string {
+	return Catalog.Format(msgs.locale, "showPanelWindow", nil)
 }
 
 // HidePanel says "Hide panel"
@@ -8792,6 +9074,16 @@ func QuickLines(count int) string { return In(i18n.Locale()).QuickLines(count) }
 // in the language of msgs.
 func (msgs Messages) QuickLines(count int) string {
 	return Catalog.Format(msgs.locale, "quickLines", map[string]any{"count": count})
+}
+
+// QuickTooltipMore says "Right-click and choose Edit… to see the full command."
+// in the language the app shows.
+func QuickTooltipMore() string { return In(i18n.Locale()).QuickTooltipMore() }
+
+// QuickTooltipMore says "Right-click and choose Edit… to see the full command."
+// in the language of msgs.
+func (msgs Messages) QuickTooltipMore() string {
+	return Catalog.Format(msgs.locale, "quickTooltipMore", nil)
 }
 
 // QuickSend says "Send"
@@ -9930,6 +10222,26 @@ func ErrAgentSign(error string) string { return In(i18n.Locale()).ErrAgentSign(e
 // in the language of msgs.
 func (msgs Messages) ErrAgentSign(error string) string {
 	return Catalog.Format(msgs.locale, "errAgentSign", map[string]any{"error": error})
+}
+
+// ConnectSelected says "Connect Selected"
+// in the language the app shows.
+func ConnectSelected() string { return In(i18n.Locale()).ConnectSelected() }
+
+// ConnectSelected says "Connect Selected"
+// in the language of msgs.
+func (msgs Messages) ConnectSelected() string {
+	return Catalog.Format(msgs.locale, "connectSelected", nil)
+}
+
+// ConnectSelectedBody says "Open a session to each selected connection?"
+// in the language the app shows.
+func ConnectSelectedBody() string { return In(i18n.Locale()).ConnectSelectedBody() }
+
+// ConnectSelectedBody says "Open a session to each selected connection?"
+// in the language of msgs.
+func (msgs Messages) ConnectSelectedBody() string {
+	return Catalog.Format(msgs.locale, "connectSelectedBody", nil)
 }
 
 // OptionsMCP says "MCP"

@@ -511,7 +511,7 @@ func (a *App) shortcuts(c *ui.Context) {
 		return !k.none() && c.Shortcut(k.Mods, k.Key)
 	}
 	cur := a.current()
-	split := cur != nil && cur.split() && !cur.isPanelTab()
+	split := cur != nil && cur.split() && a.terminalShown()
 	switch {
 	case pressed(scManager):
 		a.openManager()
@@ -525,14 +525,13 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.closeCurrent() // its focused pane first, while it has several
 	case pressed(scFind):
 		a.openFind()
-	case pressed(scFullScreen) && (a.fullScreen.on || !a.current().isPanelTab()):
-		// A panel row has no terminal to show alone; it leaves full screen.
+	case pressed(scFullScreen):
 		a.setFullScreen(!a.fullScreen.on)
 	case a.commandBarOn() && pressed(scFocusBar):
 		a.toggleBarFocus()
 	case pressed(scLeftPanel):
 		a.switchLeftPanel()
-	case pressed(scBottomPanel) && !a.fullScreen.on && !a.current().isPanelTab():
+	case pressed(scBottomPanel) && !a.fullScreen.on && a.terminalShown() && a.panelRowOf(a.current()) == nil:
 		// Only where the panel under the terminal shows.
 		a.toggleBottomPanel()
 	// The panes' keys take their keys only where they act, so that the

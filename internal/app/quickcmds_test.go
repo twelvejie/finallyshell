@@ -122,18 +122,21 @@ func TestQuickCommandsSend(t *testing.T) {
 		t.Errorf("Enter off sent %q", got)
 	}
 
-	// The Commands tab in a tab of its own sends to its session too.
-	a.openPanelTab(s, tabCommands)
-	tt.Frame()
-	if !a.current().isPanelTab() || !tt.HasText("Memory") {
-		t.Fatalf("panel row: %q", tt.Texts())
+	// The Commands tab in a window of its own sends to its session too.
+	a.openPanelWindow(s, tabCommands)
+	panel := a.panelRowOf(s)
+	wt := p.show(t, panelKind(panel))
+	wt.Frame()
+	if a.current() != s || !wt.HasText("Memory") {
+		t.Fatalf("panel window: %q", wt.Texts())
 	}
-	if err := tt.Click("Memory"); err != nil {
+	if err := wt.Click("Memory"); err != nil {
 		t.Fatal(err)
 	}
 	if got := conn.sent(t, s.term()); got != "free -m\r" {
-		t.Errorf("from the panel row %q", got)
+		t.Errorf("from the panel window %q", got)
 	}
+	a.closeSession(panel)
 	p.SetLocale("zh-Hans")
 	tt.Frame()
 	if !tt.HasText("命令") || !tt.HasText(locales.QuickLines(3)) {
@@ -639,5 +642,300 @@ func TestSSHQuickCommands(t *testing.T) {
 	})
 	if strings.TrimSpace(string(got)) != "/usr/share" {
 		t.Errorf("the second line wrote %q", got)
+	}
+}
+
+// fitDemo are commands whose buttons are short of room: the names of
+// #247 and #208 before long commands, a name longer than a button, an
+// unnamed command and scripts.
+func fitDemo(a *App, zh bool) map[string]*config.QuickCommand {
+	names := map[string]string{
+		"mem":      "Check Memory (RAM) Info",
+		"wget":     "Install wget",
+		"fail2ban": "Install and start Fail2ban brute-force protection (Debian 12 compatible)",
+		"clean":    "Clean logs",
+		"disk":     "Disk",
+		"archive":  "ProductionApplicationLogArchiveForAllBackendServicesAndScheduledWorkers nightly, keep 30 days",
+		"deploy":   "Full deploy script",
+	}
+	if zh {
+		names = map[string]string{
+			"mem":      "查看内存 (RAM) 信息",
+			"wget":     "安装wget",
+			"fail2ban": "安装并启动 Fail2ban 防爆破（Debian 12 兼容版）",
+			"clean":    "清理日志",
+			"disk":     "磁盘",
+			"archive":  "生产环境所有后端服务和定时任务的日志归档与清理（每晚执行，保留三十天，完成后发送通知）",
+			"deploy":   "全量部署脚本",
+		}
+	}
+	names["sb"] = "sb"
+	script := "#!/usr/bin/env bash\nset -euo pipefail\n"
+	for i := range 60 {
+		script += fmt.Sprintf("rsync -az /srv/app/releases/current/ deploy@node%02d:/srv/app/\n", i+1)
+	}
+	script += "systemctl restart app.service"
+	q := config.NewQuickCommands()
+	cmds := map[string]*config.QuickCommand{}
+	for _, c := range []struct{ key, text string }{
+		{"mem", "free -h"},
+		{"wget", "apt-get update && apt-get install -y wget"},
+		{"fail2ban", "apt-get update && apt-get install -y fail2ban python3-systemd && systemctl enable --now fail2ban && fail2ban-client status sshd"},
+		{"sb", "bash <(curl -fsSL https://raw.githubusercontent.com/example/sing-box-install/main/install.sh) --port 443 --domain vpn.example.com"},
+		{"docker", "docker run -d --name nginx-proxy --restart unless-stopped -p 80:80 -p 443:443 -v /etc/nginx/conf.d:/etc/nginx/conf.d:ro nginx:1.27-alpine"},
+		{"clean", "journalctl --vacuum-time=7d\nfind /var/log -name '*.gz' -mtime +30 -delete\nrm -f /var/log/*.old"},
+		{"pull", "cd /srv/app\ngit pull --ff-only\ndocker compose up -d --build\ndocker compose logs -f --tail=100"},
+		{"disk", "df -h"},
+		{"archive", "bash /opt/ops/archive-logs.sh --keep 30 --notify"},
+		{"deploy", script},
+	} {
+		cmd := &config.QuickCommand{Name: names[c.key], Text: c.text, Enter: true}
+		q.AddCommand(cmd, "")
+		cmds[c.key] = cmd
+	}
+	a.quickUI.store = q
+	return cmds
+}
+
+// quickFitCheck checks the button of every command of cmds in the frame,
+// in a window width DIPs wide: it ends within the window, its name shows
+// whole unless it is alone and as wide as a button gets, and the gray line
+// after it shows three characters at least. It returns the gray lines and
+// the counts of lines that show, by the commands' keys.
+func quickFitCheck(t *testing.T, tt *ui.Tester, cmds map[string]*config.QuickCommand, width float32) (previews, badges map[string]bool) {
+	t.Helper()
+	const maxWidth, rowPadding = 420, 8 // quickButtonMaxWidth, quickRowPadding
+	th := lightTheme
+	side, gap := th.Space(3.5)+1, th.Space(1.5) // a button's padding and border, and the gap after the name
+	textWidth := func(s, family string, size float32) float32 {
+		w, _ := ui.ShapeText(s, ui.Font{Family: family, Size: size}, 0).Size()
+		return w
+	}
+	previews, badges = map[string]bool{}, map[string]bool{}
+	for key, cmd := range cmds {
+		title := cmd.Title()
+		b, ok := tt.AccessByRole(ui.RoleButton, title)
+		if !ok {
+			t.Errorf("%s: no button; texts %q", key, tt.Texts())
+			continue
+		}
+		box := b.Bounds
+		if box.X+box.W > width+0.5 {
+			t.Errorf("%s: the button ends at %v, past the panel's edge at %v", key, box.X+box.W, width)
+		}
+		nameW := textWidth(title, th.Font, th.FontSize)
+		lines := config.QuickCommandLines(cmd.Text)
+		var after ui.Rect // what follows the name
+		switch {
+		case len(lines) > 1:
+			after, badges[key] = tt.Find(locales.QuickLines(len(lines)))
+		case cmd.Name != "":
+			preview := lines[0]
+			after, previews[key] = tt.Find(preview)
+			least := preview
+			if r := []rune(preview); len(r) > 3 {
+				least = string(r[:3]) + "…"
+			}
+			if w := textWidth(least, "monospace", 12); previews[key] && after.W < w-0.5 {
+				t.Errorf("%s: the gray line is %v wide, less than %q takes (%v)", key, after.W, least, w)
+			}
+		}
+		switch {
+		case previews[key] || badges[key]:
+			if room := after.X - gap - (box.X + side); room < nameW-0.5 {
+				t.Errorf("%s: the name has %v of the %v it takes", key, room, nameW)
+			}
+		case box.W < nameW+2*side-0.5 && box.W < min(maxWidth, width-box.X-rowPadding)-0.5:
+			t.Errorf("%s: the name is cut in a button %v wide that could be wider", key, box.W)
+		}
+	}
+	return previews, badges
+}
+
+// A button's name has the room first (#247, #208, #216): in the bottom
+// panel the long names show whole before a shortened gray line, and the
+// scripts keep their counts of lines.
+func TestQuickCommandsNameFirst(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			a, p, _, _, tt := barTerm(t)
+			p.SetLocale(lang)
+			cmds := fitDemo(a, lang != "en")
+			a.bottomTab = tabCommands
+			tt.Frame()
+			saveShot(t, tt, "quick-commands-fit-bottom-"+lang+".png")
+			previews, badges := quickFitCheck(t, tt, cmds, winW)
+			// The English name of #247 is wider than a button gets (420):
+			// it is alone in its button, cut at its end. The Chinese one
+			// fits, before a gray line.
+			long := []string{"sb"}
+			if lang == "en" {
+				if b, _ := tt.AccessByRole(ui.RoleButton, cmds["fail2ban"].Title()); previews["fail2ban"] || b.Bounds.W != 420 {
+					t.Errorf("the name wider than a button: gray line %v, button %+v", previews["fail2ban"], b.Bounds)
+				}
+			} else {
+				long = append(long, "fail2ban")
+			}
+			for _, key := range append([]string{"mem", "wget", "disk"}, long...) {
+				if !previews[key] {
+					t.Errorf("%s: no gray line in the bottom panel", key)
+				}
+			}
+			for _, key := range long {
+				b, _ := tt.AccessByRole(ui.RoleButton, cmds[key].Title())
+				if r, _ := tt.Find(cmds[key].Text); r.X+r.W > b.Bounds.X+b.Bounds.W {
+					t.Errorf("%s: the gray line is not cut to the button", key)
+				}
+			}
+			if previews["archive"] {
+				t.Error("a name as wide as the button has a gray line after it")
+			}
+			if !badges["clean"] || !badges["pull"] || !badges["deploy"] {
+				t.Errorf("scripts without their counts of lines: %v", badges)
+			}
+		})
+	}
+}
+
+// No button is wider than the panel (#197): in the right column, 460 wide
+// and 300, the gray line and the count of lines are left out where the
+// name leaves them no room, and no gray line is an ellipsis alone. The
+// buttons follow the window as it is resized.
+func TestQuickCommandsFitNarrowPanel(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			a, p, _, _, tt := barTerm(t)
+			p.SetLocale(lang)
+			cmds := fitDemo(a, lang != "en")
+			a.setPanelOnRight(true)
+			a.bottomTab = tabCommands
+			tt.Frame()
+			saveShot(t, tt, "quick-commands-fit-right-"+lang+".png")
+			previews, badges := quickFitCheck(t, tt, cmds, winW)
+			if !previews["mem"] || !previews["sb"] || !previews["disk"] || previews["fail2ban"] || previews["archive"] {
+				t.Errorf("460 wide: gray lines %v", previews)
+			}
+			if !badges["clean"] || !badges["pull"] || !badges["deploy"] {
+				t.Errorf("460 wide: counts of lines %v", badges)
+			}
+
+			// 300 wide, in a window as narrow: the buttons have some 110
+			// DIPs. Nothing but the resize asks for the frame that fits them.
+			const narrow = 860
+			a.rightWidth = 300
+			tt.SetSize(narrow, winH)
+			saveShot(t, tt, "quick-commands-fit-narrow-"+lang+".png")
+			previews, badges = quickFitCheck(t, tt, cmds, narrow)
+			if previews["mem"] || previews["fail2ban"] || !previews["sb"] || !previews["disk"] {
+				t.Errorf("300 wide: gray lines %v", previews)
+			}
+			// A short script keeps its count of lines only where its name
+			// fits beside it, which is the font's to say: "清理日志" fits
+			// beside "3 行" with one CJK font and not with a wider one. So
+			// the room is measured here as the button measures it, and
+			// the count is expected on the side of it the name falls on,
+			// unless it is within a few DIPs of the edge.
+			th := lightTheme
+			width := func(s string, size float32) float32 {
+				w, _ := ui.ShapeText(s, ui.Font{Family: th.Font, Size: size}, 0).Size()
+				return w
+			}
+			clean, _ := tt.AccessByRole(ui.RoleButton, cmds["clean"].Title())
+			limit := float32(narrow) - clean.Bounds.X - 8 // to the row's padding at the panel's edge
+			lines := len(config.QuickCommandLines(cmds["clean"].Text))
+			needs := 2*(th.Space(3.5)+1) + width(cmds["clean"].Title(), th.FontSize) + th.Space(1.5) +
+				width(locales.QuickLines(lines), 11) + 2*(4+1)
+			switch {
+			case needs < limit-12 && !badges["clean"]:
+				t.Errorf("300 wide: no count of lines though the name and it take %v of %v", needs, limit)
+			case needs > limit+2 && badges["clean"]:
+				t.Errorf("300 wide: a count of lines though the name and it take %v of %v", needs, limit)
+			}
+			if badges["deploy"] {
+				t.Errorf("300 wide: counts of lines %v: only a name that fits keeps its", badges)
+			}
+			if b, _ := tt.AccessByRole(ui.RoleButton, cmds["deploy"].Title()); !tt.HasText(cmds["deploy"].Title()) || b.Bounds.W > 130 {
+				t.Errorf("300 wide: the script's button %+v", b.Bounds)
+			}
+
+			// Back to the wide window: what was left out is back.
+			a.rightWidth = defaultRightWidth
+			tt.SetSize(winW, winH)
+			previews, badges = quickFitCheck(t, tt, cmds, winW)
+			if !previews["mem"] || !badges["deploy"] || tt.FramePending() {
+				t.Errorf("wide again: gray lines %v, counts of lines %v, frame pending %v", previews, badges, tt.FramePending())
+			}
+		})
+	}
+}
+
+// A button's tooltip is the command under its name. A script of 60 lines
+// is cut to the window, with a line telling where to read all of it, and
+// Edit… shows it whole (from #259).
+func TestQuickCommandsTooltip(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			a, p, _, _, tt := barTerm(t)
+			p.SetLocale(lang)
+			cmds := fitDemo(a, lang != "en")
+			a.bottomTab = tabCommands
+			tt.Frame()
+			hover := func(key string) {
+				t.Helper()
+				b, ok := tt.AccessByRole(ui.RoleButton, cmds[key].Title())
+				if !ok {
+					t.Fatalf("%s: no button", key)
+				}
+				tt.Move(0, 0)
+				tt.Advance(2 * time.Second)
+				tt.Move(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
+				tt.Advance(time.Second)
+			}
+			inWindow := func(what string, r ui.Rect) {
+				t.Helper()
+				if r.X < 0 || r.Y < 0 || r.X+r.W > winW || r.Y+r.H > winH {
+					t.Errorf("%s at %+v, outside the window", what, r)
+				}
+			}
+			hover("fail2ban")
+			r, ok := tt.Find(cmds["fail2ban"].Name + "\n" + cmds["fail2ban"].Text)
+			if !ok {
+				t.Fatalf("no tooltip with the name and the command: %q", tt.Texts())
+			}
+			inWindow("the tooltip", r)
+			saveShot(t, tt, "quick-commands-tooltip-"+lang+".png")
+			hover("docker") // without a name: the command alone
+			if _, ok := tt.Find(cmds["docker"].Text + "\n" + cmds["docker"].Text); ok {
+				t.Error("the tooltip of a command without a name says it twice")
+			}
+
+			hover("deploy")
+			hint := "Right-click and choose Edit… to see the full command."
+			if lang == "zh-Hans" {
+				hint = "右键单击并选择“编辑…”，查看完整命令。"
+			}
+			script := cmds["deploy"].Name + "\n" + cmds["deploy"].Text
+			r, ok = tt.Find(script)
+			h, hinted := tt.Find(hint)
+			if !ok || !hinted {
+				t.Fatalf("the script's tooltip (%v) and its hint (%v): %q", ok, hinted, tt.Texts())
+			}
+			inWindow("the script's tooltip", r)
+			inWindow("the hint", h)
+			if h.Y < r.Y+r.H-0.5 {
+				t.Errorf("the hint at %+v is not below the script at %+v", h, r)
+			}
+			saveShot(t, tt, "quick-commands-tooltip-script-"+lang+".png")
+			if err := tt.RightClick(cmds["deploy"].Name); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.ChooseMenuItem(locales.QuickEdit()); err != nil {
+				t.Fatal(err)
+			}
+			if ed := a.quickUI.ed; ed == nil || ed.text != cmds["deploy"].Text {
+				t.Error("the editor does not show the whole script")
+			}
+			a.closeWindow(WindowQuickCommand)
+		})
 	}
 }

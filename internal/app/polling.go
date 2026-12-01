@@ -28,6 +28,10 @@ type pollRun struct {
 	cancel context.CancelFunc
 	wake   chan struct{} // reads at once, as after a change the user made
 	seen   bool          // drawn since the last stopUnseenPolls
+	// frame is the window that draws it: a panel row's (paneltab.go),
+	// nil for the main window. Each window stops the polls it stopped
+	// drawing, as windows do not draw in step.
+	frame *Session
 }
 
 // pollRead reads once, on the poll's goroutine, and returns what to do
@@ -55,7 +59,7 @@ func (a *App) keepPolling(p *sessionPoll, s *Session, every time.Duration, newRe
 	if p.run == nil {
 		a.startPoll(p, s.client, every, newRead())
 	}
-	p.run.seen = true
+	p.run.seen, p.run.frame = true, a.drawing
 	return true
 }
 
@@ -107,10 +111,14 @@ func (a *App) stopPoll(p *sessionPoll) {
 	delete(a.polls, p)
 }
 
-// stopUnseenPolls stops the polls no view drew since it last ran: the
-// main window's View runs it after each frame.
+// stopUnseenPolls stops the polls of the window being built that its
+// view did not draw since it last ran: the main window's View, and a
+// panel window's, run it after each frame.
 func (a *App) stopUnseenPolls() {
 	for p := range a.polls {
+		if p.run != nil && p.run.frame != a.drawing {
+			continue
+		}
 		if p.run == nil || !p.run.seen {
 			a.stopPoll(p)
 			continue

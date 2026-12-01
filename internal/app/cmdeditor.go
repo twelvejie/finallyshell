@@ -408,9 +408,10 @@ func (a *App) sendCmdEditor(c *ui.Context, s *Session) {
 }
 
 // cmdKeysToTerminal gives the keyboard to the terminal of the session
-// shown, as Escape in the text does; a panel row has none.
+// shown, as Escape in the text does; a maximized panel and a panel
+// window show none.
 func (a *App) cmdKeysToTerminal() {
-	if s := a.current(); s != nil && !s.isPanelTab() && barLive(s) {
+	if s := a.current(); s != nil && a.drawing == nil && a.terminalShown() && barLive(s) {
 		s.bar.popup, s.bar.toTerm = popupNone, true
 	}
 }

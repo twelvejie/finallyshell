@@ -231,15 +231,17 @@ func TestMonitorAndPanelOnRight(t *testing.T) {
 		t.Errorf("Files tab at %+v", r)
 	}
 
-	// A panel row's panel has the monitor beside it, on its session.
-	a.openPanelTab(web, tabProcesses)
+	// A maximized panel has the monitor beside it.
+	a.bottomTab = tabProcesses
+	a.setPanelMaximized(web, true)
 	tt.Frame()
-	if r := find(t, tt, locales.BackToTerminal()); r.X > left || r.Y > 40 {
-		t.Errorf("the panel row's tab row at %+v", r)
+	if r := find(t, tt, locales.RestorePanel()); r.X > left || r.Y > 40 {
+		t.Errorf("the maximized panel's tab row at %+v", r)
 	}
 	if r := find(t, tt, webIP); r.X < left {
-		t.Errorf("monitor at %+v in a panel row", r)
+		t.Errorf("monitor at %+v beside a maximized panel", r)
 	}
+	a.setPanelMaximized(web, false)
 
 	// Full screen shows the terminal alone.
 	a.active = 0

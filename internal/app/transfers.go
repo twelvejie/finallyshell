@@ -125,6 +125,7 @@ type replaceQuestion struct {
 	count int
 	dir   string
 	yes   func()
+	sess  *Session // whose folder it is: its panel's window asks
 }
 
 // upload sends local files and folders into the remote directory dir of
@@ -157,7 +158,7 @@ func (a *App) uploadAs(s *Session, paths []string, dir string, archive bool) {
 		taken := remotefs.RemoteExisting(sc, dir, names)
 		a.post(func() {
 			if len(taken) > 0 {
-				a.replace = &replaceQuestion{count: len(taken), dir: dir, yes: start}
+				a.replace = &replaceQuestion{count: len(taken), dir: dir, yes: start, sess: s}
 				return
 			}
 			start()
@@ -202,7 +203,7 @@ func (a *App) downloadFrom(s *Session, from string, names []string, dir string, 
 		}
 	}
 	if taken := remotefs.LocalExisting(dir, names); len(taken) > 0 {
-		a.replace = &replaceQuestion{count: len(taken), dir: dir, yes: start}
+		a.replace = &replaceQuestion{count: len(taken), dir: dir, yes: start, sess: s}
 		return
 	}
 	start()

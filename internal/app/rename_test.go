@@ -105,14 +105,14 @@ func TestRenameSessionCancel(t *testing.T) {
 			tt.Frame()
 			renameFromMenu(t, tt, s)
 			checkRenaming(t, a, tt, s)
-			tt.Type("new")
+			tt.Type("draft")
 			tt.Frame()
 			cancel(t, a, tt)
 			tt.Frame()
 			if a.rename.s != nil || s.name != "old" {
 				t.Fatalf("renaming %v, name %q", a.rename.s != nil, s.name)
 			}
-			if tt.HasText("new") {
+			if tt.HasText("draft") {
 				t.Errorf("the field shows; texts %q", tt.Texts())
 			}
 		})
