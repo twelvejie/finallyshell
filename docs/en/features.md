@@ -2763,7 +2763,7 @@ signed updates and its update window (the updater plugin, in native UI).
 - Checking: 10 seconds after launch, then once a day while the app runs,
   it reads the update manifest of the latest release
   (`update-<platform>.json`, one small file from
-  `github.com/TooonyChen/finallyshell/releases/latest/download/`, not the
+  `github.com/twelvejie/finallyshell/releases/latest/download/`, not the
   GitHub API). "Check for updates automatically" in Options › General
   turns this off; it is on by default.
 - When a newer version is out, a window offers **Install Update**,
@@ -2795,7 +2795,7 @@ Where a copy can update itself:
 | Any | A development build (`go run`, `mygo dev`) | No |
 
 Where it cannot, Options › General says why and links to the
-[releases page](https://github.com/TooonyChen/finallyshell/releases)
+[releases page](https://github.com/twelvejie/finallyshell/releases)
 instead of offering to check, and "Check for Updates…" in the menus opens
 a window that says so.
 

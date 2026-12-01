@@ -268,8 +268,8 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 
 ```json
 "updates": {
-  "publicKey": "fwcqse2POLiSdWytl0BHeURrztxcDObwmos+4IlTqHQ=",
-  "github": "TooonyChen/finallyshell"
+  "publicKey": "bzulz1VGPExGmSlbxgiwEMnQBo89qFOQJTzu/1NsI0g=",
+  "github": "twelvejie/finallyshell"
 }
 ```
 

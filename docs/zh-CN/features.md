@@ -1093,7 +1093,7 @@ macOS 上这一页还有“将 Option 用作 Alt（Meta）键”（默认关，�
 
 Finallyshell 从 GitHub 上的发布自行更新，用的是 MyGo 的签名更新和它的更新窗口（updater 插件，原生 UI）。
 
-- 检查：启动 10 秒后，之后运行期间每天一次，读取最新发布的更新清单（`update-<平台>.json`，`github.com/TooonyChen/finallyshell/releases/latest/download/` 下的一个小文件，不走 GitHub API）。“选项 › 常规”里的“自动检查更新”可以关掉它，默认开。
+- 检查：启动 10 秒后，之后运行期间每天一次，读取最新发布的更新清单（`update-<平台>.json`，`github.com/twelvejie/finallyshell/releases/latest/download/` 下的一个小文件，不走 GitHub API）。“选项 › 常规”里的“自动检查更新”可以关掉它，默认开。
 - 有新版本时弹出窗口，提供“安装更新”“稍后提醒我”和“跳过这个版本”，还有一个复选框：以后不问，直接下载并安装更新。跳过的版本后台检查不再提示，再下一个版本会提示。
 - 安装时显示下载进度：发布里有从当前版本出发的增量更新时只下载这个小文件，否则下载整个应用。用应用内置的公钥验证 Ed25519 签名，替换应用，然后提供“立即重新启动”；不重启的话，下次启动时运行新版本。
 - “检查更新…”立刻检查，已是最新版本或检查出错时也会说明；跳过的版本也会提示。它在“选项 › 常规”、托盘图标的菜单里，macOS 上还在应用菜单里（Finallyshell › 检查更新…）。
@@ -1110,7 +1110,7 @@ Finallyshell 从 GitHub 上的发布自行更新，用的是 MyGo 的签名更�
 | Linux | 装在 `/opt` 的 `.deb` | 不能：由软件包管理器更新 |
 | 任意 | 开发版本（`go run`、`mygo dev`） | 不能 |
 
-不能自行更新时，“选项 › 常规”说明原因，并给出[发布页面](https://github.com/TooonyChen/finallyshell/releases)的链接，不提供检查按钮；菜单里的“检查更新…”打开的窗口也会说明。
+不能自行更新时，“选项 › 常规”说明原因，并给出[发布页面](https://github.com/twelvejie/finallyshell/releases)的链接，不提供检查按钮；菜单里的“检查更新…”打开的窗口也会说明。
 
 说明：
 

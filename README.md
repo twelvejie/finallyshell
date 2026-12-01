@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TooonyChen/finallyshell/releases/latest"><img src="https://img.shields.io/github/v/release/TooonyChen/finallyshell?label=release" alt="Latest release"></a>
-  <a href="https://github.com/TooonyChen/finallyshell/actions/workflows/ci.yml"><img src="https://github.com/TooonyChen/finallyshell/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/twelvejie/finallyshell/releases/latest"><img src="https://img.shields.io/github/v/release/twelvejie/finallyshell?label=release" alt="Latest release"></a>
+  <a href="https://github.com/twelvejie/finallyshell/actions/workflows/ci.yml"><img src="https://github.com/twelvejie/finallyshell/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue" alt="License"></a>
   <br>
@@ -32,11 +32,13 @@ If you have used FinalShell, you already know your way around: server stats at t
 It is a native app written in Go with the [MyGo](https://github.com/egoist/mygo) UI toolkit, so there's no Java runtime to install. The terminal is libghostty-vt, the terminal engine of [Ghostty](https://ghostty.org). Passwords go to the system's keychain, never to a file.
 
 > [!IMPORTANT]
-> The project's only official places are this repository and its site, [tooonychen.github.io/finallyshell](https://tooonychen.github.io/finallyshell/), and [Releases](https://github.com/TooonyChen/finallyshell/releases) here is the only official download. Any other site that offers downloads under the Finallyshell name is not affiliated with this project.
+> This is a fork of [Finallyshell](https://github.com/TooonyChen/finallyshell) by Tony Chen, published at [twelvejie/finallyshell](https://github.com/twelvejie/finallyshell). It adds an [MCP server for coding agents](#coding-agents-mcp), which the original does not plan to have, and follows the original otherwise. Its builds are on this repository's [Releases](https://github.com/twelvejie/finallyshell/releases) and update from there, signed with this fork's own key; they are not the official Finallyshell. The official app is at [github.com/TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) and [tooonychen.github.io/finallyshell](https://tooonychen.github.io/finallyshell/).
+>
+> This build has the official app's identity: it uses the same settings, connections and saved passwords, and the two can't be installed side by side. Installing the official app replaces it, and the official app's updates would then replace this fork's.
 
 ## Install
 
-Download the latest build from [Releases](https://github.com/TooonyChen/finallyshell/releases/latest):
+Download the latest build from [Releases](https://github.com/twelvejie/finallyshell/releases/latest):
 
 | System | File |
 |---|---|
@@ -48,7 +50,7 @@ Download the latest build from [Releases](https://github.com/TooonyChen/finallys
 | Debian, Ubuntu (ARM64) | `finallyshell_<version>_arm64.deb` |
 | Other Linux (ARM64) | `finallyshell-<version>-linux-arm64.tar.gz`; `sh install.sh` installs it in `~/.local` |
 
-To try what's on main before it's released, every merge also publishes a preview build on the [Releases](https://github.com/TooonyChen/finallyshell/releases) page, marked Pre-release. Installed apps don't update to previews; download them by hand.
+To try what's on main before it's released, every merge also publishes a preview build on the [Releases](https://github.com/twelvejie/finallyshell/releases) page, marked Pre-release. Installed apps don't update to previews; download them by hand.
 
 The macOS app isn't notarized by Apple yet, so macOS blocks it the first time you open it. After dragging it to Applications, run:
 
@@ -215,7 +217,7 @@ The defaults follow FinalShell; the panes' follow Ghostty on macOS and Windows T
 You need Go 1.27.4 or later.
 
 ```bash
-git clone https://github.com/TooonyChen/finallyshell.git
+git clone https://github.com/twelvejie/finallyshell.git
 ```
 
 ```bash
