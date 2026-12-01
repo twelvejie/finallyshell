@@ -246,9 +246,10 @@ func TestAgentIconRows(t *testing.T) {
 	s.pane().shell.agent = &monitor.Agents[0]
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
-	a.openPanelTab(s, tabFiles)
+	a.openPanelWindow(s, tabFiles)
 	// The panel row first, so that a logo it showed would be the first.
 	a.sessions[0], a.sessions[1] = a.sessions[1], a.sessions[0]
+	a.active = 1
 	tt.Frame()
 	info, ok := tt.Access("Claude Code")
 	name, _ := tt.Find("web-1")
@@ -256,6 +257,7 @@ func TestAgentIconRows(t *testing.T) {
 		t.Errorf("the first logo at %+v, the session's name at %+v", info.Bounds, name)
 	}
 	a.sessions[0], a.sessions[1] = a.sessions[1], a.sessions[0]
+	a.active = 0
 	s.status = statusClosed
 	if agentShown(tt, s) != "" {
 		t.Error("a logo on a closed session")

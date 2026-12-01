@@ -2,6 +2,66 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.6.0
+
+### English
+
+- This version is a fork of Finallyshell, published at github.com/twelvejie/finallyshell: it updates from there, signed with the fork's own key, and is not the official Finallyshell.
+- Coding agents can use your servers through Finallyshell, as an MCP server: turn on Options › MCP (off by default), and paste the command it shows into Claude Code, Codex or another agent. Agents reach the app over a local socket only your user can open, with no network port, and never get a password or a private key: Finallyshell signs in with what it saved.
+- Agents can list your saved hosts, read their load (CPU, memory, disks, network, top processes) and export them as an ssh config, and run commands, add, change or delete hosts, start and stop tunnels, and run quick commands. Everything that changes something or runs a command asks you first, in a window that shows the agent, the command or the change, and the servers: Allow, Allow for 1 Hour, Always Allow or Deny; with no answer in 5 minutes, it is denied. Options › MCP lists the agents allowed without asking, with Revoke.
+- What agents did is kept for each server, grouped by task, in the new Agents tab of the bottom panel, with each command, its outcome and the end of its output; agents read it before they start. With sync on, "Include coding agents' activity" in Options › Sync (on by default) syncs it in a file of its own beside the sync file, without the commands' output.
+- Fast delete in the file panel: Options › File manager › "Enable Fast Delete (rm)", off by default, turns Delete into a menu with Regular Delete and Fast Delete (rm), which removes the selection with `rm -rf` over SSH instead of file by file over SFTP. "Confirm before fast deletion" is on by default.
+
+### 简体中文
+
+- 这个版本是 Finallyshell 的分支，发布在 github.com/twelvejie/finallyshell：从那里更新，用这个分支自己的密钥签名，不是官方的 Finallyshell。
+- 编程智能体可以通过 Finallyshell 使用你的服务器，Finallyshell 作为一个 MCP 服务器：在“选项 › MCP”里打开（默认关闭），把页面上的命令粘贴给 Claude Code、Codex 等智能体就行。智能体通过只有你的用户能打开的本地套接字连接应用，不开放网络端口，也拿不到任何密码和私钥：Finallyshell 用自己保存的凭据登录。
+- 智能体可以列出你保存的主机、查看负载（CPU、内存、磁盘、网络、占用最多的进程）、导出为 ssh 配置，还可以运行命令、添加、修改或删除主机、启动和停止隧道、运行快捷命令。凡是修改内容或运行命令的操作都会先询问你，窗口里写明是哪个智能体、要运行的命令或要做的修改，以及哪些服务器：可以选择允许、允许 1 小时、始终允许或拒绝；5 分钟没有回应视为拒绝。“选项 › MCP”列出无需询问的智能体，可以撤销。
+- 智能体做过的事按服务器、按任务记录在底部面板新增的“智能体”页里，包括每条命令、结果和输出的末尾；智能体开始前会先读一遍。打开同步后，“选项 › 同步”里的“包括编程智能体的活动记录”（默认勾选）会把记录单独存一个文件，放在同步文件旁边同步，不带命令的输出。
+- 文件面板支持快速删除：“选项 › 文件管理 › 启用快速删除（rm）”默认关闭，打开后“删除”变成一个菜单，有“普通删除”和“快速删除（rm）”，后者通过 SSH 用 `rm -rf` 删除选中的内容，不用通过 SFTP 一个一个文件删。“快速删除前确认”默认勾选。
+
+## 0.5.0
+
+### English
+
+- Log in with an SSH agent: choose "SSH agent" as a connection's authentication and the login signs with the keys your agent holds (Bitwarden, 1Password, KeePassXC, ssh-agent, the Windows OpenSSH agent), tried in turn, with no key file or password. Jump hosts can use it too. Set the agent's address in Options › General › "SSH agent address"; empty uses `SSH_AUTH_SOCK`, or the OpenSSH agent on Windows. "Check" there and in the connection editor lists the agent's keys.
+- Change file permissions over SFTP: "Change permissions…" in the context menu of the file table and the folder tree opens a dialog with Read, Write and Execute for Owner, Group and Others.
+- New option "Confirm before closing SSH sessions" in Options › General › Tabs and window, off by default: closing a tab asks first while its SSH session is connected or connecting.
+- Select several connections in the connection manager and on the Connections page: Ctrl-click (Cmd-click on macOS) adds or removes a row, and Shift-click selects a range. "Connect Selected" in a selected row's context menu, or Enter, opens the selected connections in tree order; more than 10 ask first. A selected folder does not bring its connections along. Dragging moves the selected rows together.
+- "Close all" in the context menu of the session list's blank area closes every session, local terminal and new tab, and the app stays open. With "Confirm before closing SSH sessions" on, it asks once while an SSH session is connected or connecting.
+- Sort the file table by clicking Name, Size, Type, Modified or Permissions in its header; clicking the same header again reverses the order. Folders stay before files, and each session keeps its own sort while it is open.
+- Search the current folder: the magnifier button after the path bar opens a field, and the file table shows only the files and folders whose name contains the text, ignoring case. Escape or the field's × clears it. Subfolders are not searched, and another folder starts with no search.
+- The bottom panel's "Open in its own tab" is replaced by two buttons at the right end of its tabs: "Maximize panel" shows the panel in place of the terminal, without changing the session list, and "Restore panel" brings the terminal back; "Open in new window" moves the panel to a window of its own, and the main window shows the session's terminal alone until that window is closed.
+- The file editor is an ordinary window beside the main window instead of staying above it: whichever of the two you click comes to the front, so the terminal can be used while a file is open, and the editor can be minimized or moved to another display.
+- Reconnecting a session keeps the terminal's earlier output and scrollback, in the tab and in each split pane; the new shell's output follows below.
+- Ctrl+I, Ctrl+M and Ctrl+[ in the terminal send Tab, Enter and Esc again, as shells and editors such as Vim expect.
+- macOS: the command bar's history opens with Cmd+Shift+H; Option+H typed a character instead.
+- Intel Macs draw with the GPU again, which makes the window smoother.
+- Downloading a folder as an archive works from servers running macOS.
+- Saving an edited file keeps each line's ending (LF, CRLF or a lone CR), so in a file whose lines end in different ways only what you edited changes. The editor's status bar shows "Mixed" when the endings differ; choosing LF or CRLF there converts every line.
+- Updated Go to 1.27.4 and the brotli and x/net libraries, which fixes two security advisories in code the app uses.
+- A quick command's button keeps its name readable: the gray command preview takes only the room that is left, and the tooltip shows the name above the whole command.
+
+### 简体中文
+
+- 支持用 SSH Agent 登录：连接的认证方式选“SSH Agent”，登录时用 agent 里的私钥签名（Bitwarden、1Password、KeePassXC、ssh-agent、Windows 的 OpenSSH agent），依次尝试，不需要私钥文件和密码。跳板机也可以用。agent 的地址在“选项 › 常规 › SSH Agent 地址”里填写；留空就读 `SSH_AUTH_SOCK`，Windows 上用 OpenSSH 的 agent。那里和连接编辑器里的“检测”会列出 agent 里的私钥。
+- 可以通过 SFTP 修改文件权限：文件列表和文件夹树的右键菜单新增“修改权限…”，在对话框里勾选所有者、组和其他的读取、写入、执行。
+- “选项 › 常规 › 标签和窗口”新增“关闭 SSH 会话前确认”，默认关闭：打开后，SSH 会话已连接或正在连接时，关闭标签会先询问。
+- 连接管理器和“连接”页可以多选：Ctrl 点选（macOS 用 Cmd）添加或取消一行，Shift 点选连续范围。右键已选中的行点“连接所选”，或按 Enter，按树的顺序打开选中的连接；超过 10 个先确认。选中文件夹不会带上里面的连接。拖动时选中的行一起移动。
+- 在会话列表的空白处右键，选“关闭全部”，关闭所有会话、本地终端和新标签页，程序不退出。打开了“关闭 SSH 会话前确认”时，只要有已连接或正在连接的 SSH 会话，就先问一次。
+- 文件列表可以排序：点表头的“文件名”“大小”“类型”“修改时间”或“权限”，再点同一列反转顺序。文件夹始终排在文件前面，每个会话在打开期间保持自己的排序。
+- 可以搜索当前文件夹：点路径栏后面的放大镜按钮展开搜索框，文件列表只显示名称包含所输文字的文件和文件夹，不区分大小写。按 Esc 或点搜索框的 × 清空搜索。不搜索子文件夹，进入其他文件夹时不带搜索。
+- 底部面板的“在单独的标签中打开”换成标签栏右端的两个按钮：“放大面板”让面板代替终端显示，会话列表不变，“还原面板”让终端回来；“在新窗口打开”把面板挪到一个独立的窗口，关掉这个窗口之前，主窗口只显示这个会话的终端。
+- 文件编辑器改成和主窗口并排的普通窗口，不再压在主窗口上面：点哪个窗口，哪个就到前面，所以文件开着也能用终端，编辑器也可以最小化或放到另一块屏幕。
+- 重新连接会话时，终端之前的输出和回滚内容都会保留，标签和每个分屏都是；新 shell 的输出接在下面。
+- 终端里的 Ctrl+I、Ctrl+M 和 Ctrl+[ 重新发送 Tab、回车和 Esc，和 shell、Vim 等编辑器预期的一致。
+- macOS：命令栏的历史列表改用 Cmd+Shift+H 打开；原来的 Option+H 只会输入一个字符。
+- Intel Mac 重新使用 GPU 绘制，窗口更流畅。
+- 从运行 macOS 的服务器把文件夹打包下载，现在可以正常完成。
+- 保存修改过的文件时，每一行保持原来的换行符（LF、CRLF 或单独的 CR），所以各行换行符不一样的文件也只改动修改过的地方。编辑器状态栏在各行换行符不一样时显示“混合”；在那里选 LF 或 CRLF 会转换每一行。
+- Go 升级到 1.27.4，brotli 和 x/net 库也已更新，修复了应用用到的代码中的两个安全公告。
+- 快捷命令的按钮优先显示名称：灰色的命令预览只占剩下的位置，悬停提示在完整命令上方显示名称。
+
 ## 0.4.0
 
 ### English

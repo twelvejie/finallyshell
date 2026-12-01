@@ -364,15 +364,14 @@ func (a *App) editorStatusBar(c *ui.Context, t *editTab) {
 				}
 			}
 		})
-		ending := "LF"
-		if t.code.Buffer.LineEnding() == "\r\n" {
-			ending = "CRLF"
-		}
-		menu(ending, locales.EditorLineEndings(), func(m *ui.Menu) {
+		// The ending all lines have (CR too, which the menu does not
+		// offer), or mixed; choosing one converts every line.
+		ending := t.lineEndings().only()
+		menu(endingName(ending), locales.EditorLineEndings(), func(m *ui.Menu) {
 			for _, e := range []string{"\n", "\r\n"} {
-				label := strings.NewReplacer("\r", "CR", "\n", "LF").Replace(e)
-				if m.Item(label).Checked(t.code.Buffer.LineEnding() == e).Chosen() {
+				if m.Item(endingName(e)).Checked(ending == e).Chosen() {
 					t.code.Buffer.SetLineEnding(e)
+					t.modKnown = false // Modified compares endings, and the version stays
 					a.fe.refocus = true
 				}
 			}

@@ -307,7 +307,7 @@ func (a *App) openTraceDialog(s *Session, target string) {
 // the main window: dialogs calls it.
 func (a *App) traceDialogs(c *ui.Context) {
 	d := a.network.dlg
-	if d == nil {
+	if d == nil || !a.dialogHere(d.s) {
 		return
 	}
 	open := true

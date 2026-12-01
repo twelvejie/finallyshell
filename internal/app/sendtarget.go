@@ -59,6 +59,8 @@ type sendTarget struct {
 type sendAsk struct {
 	sessions []*Session
 	send     func() // sends, once confirmed
+	// in is the panel row whose window asks, nil for the main window.
+	in *Session
 }
 
 // setTarget makes m the target; a change asks again before sending.
@@ -127,9 +129,6 @@ func (a *App) sendTargets(cur *Session) []*Session {
 	case targetChosen:
 		from = a.chosenSessions()
 	default:
-		if cur.isPanelTab() {
-			cur = cur.panelOf
-		}
 		if cur != nil && !cur.isNewTab() {
 			from = []*Session{cur}
 		}
@@ -168,7 +167,7 @@ func (a *App) sendToTargets(cur *Session, send func(*Session), done func()) bool
 		st.ask = &sendAsk{sessions: targets, send: func() {
 			st.confirmed = true
 			run()
-		}}
+		}, in: a.drawing}
 		return false
 	}
 	run()
@@ -298,7 +297,7 @@ func (a *App) pickerRow(c *ui.Context, s *Session) {
 // the sessions it goes to, Send and Cancel.
 func (a *App) sendAskDialog(c *ui.Context) {
 	q := a.sendTo.ask
-	if q == nil {
+	if q == nil || q.in != a.drawing && slices.Contains(a.sessions, q.in) {
 		return
 	}
 	open := true

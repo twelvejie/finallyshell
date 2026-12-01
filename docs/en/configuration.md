@@ -168,6 +168,7 @@ default.
 | `noAutoSelectTab` | `true` opens new sessions in the background. | New sessions are selected. |
 | `minimizeToTray` | `true` hides the main window to the tray when it is closed. | Closing quits. |
 | `noConfirmClose` | `true` closes and quits without asking while sessions are open. | Ask first. |
+| `confirmCloseSession` | `true` asks before closing a connected or connecting SSH session. | `false` |
 | `keepAliveSeconds` | Seconds between the SSH keepalives of each connection, 1 to 3600 (higher reads as 3600); `-1` (any negative number) turns them off, which the options show as 0. Applies to new connections. | 30 (also for `0`) |
 | `sshAgent` | The SSH agent of the hosts with `"auth": "agent"`: a Unix socket's path (`~` for the home folder), such as `~/.bitwarden-ssh-agent.sock`, or on Windows a named pipe, `\\.\pipe\<name>`. This computer's own: not synced. Applies to new connections. | `SSH_AUTH_SOCK`; `\\.\pipe\openssh-ssh-agent` on Windows. |
 | `downloadDir` | Folder downloads go into. | The system's Downloads folder. |
@@ -193,6 +194,8 @@ default.
 | `termBackgroundOpacity` | Image opacity in percent, 5 to 100. | 30 |
 | `keepManagerOpen` | `true` keeps the connection manager open after connecting. | It closes. |
 | `fileIconTheme` | `minimal`, `bundled:seti`, or `<publisher>.<name>/<theme ID>`. | Material Icon Theme |
+| `sftpQuickDelete` | Show Fast Delete (rm) in the file panel's context menus. Stays on this device. | off |
+| `noConfirmSftpQuickDelete` | Start Fast Delete immediately when choosing its menu item. Stays on this device. | off (ask first) |
 | `noFollowTerminalDir` | `true` keeps the file panel where it is when the shell's folder changes. | It follows. |
 | `noAgentIcons` | `true` hides the logo of the coding agent running in a session tab, and stops reading the program in the shell's foreground for it. | Shown. |
 | `noCommandBar` | `true` hides the command bar under the terminal, and all it does. | Shown. |
@@ -261,7 +264,7 @@ local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `monitorSide`, `rightMonitorPercent`, `commandEditorShown`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,
 `commandEditorClear`, `termBackground`, `localShell`, `sshAgent`, `downloadDir`,
-`askDownloadDir`, `sync`,
+`askDownloadDir`, `sftpQuickDelete`, `noConfirmSftpQuickDelete`, `sync`,
 `geoLocations`, `geoLocationsV6`, `geoOnline`, `mcp`, `leftPanelPage` and
 `connectionTreeExpanded` (the left panel's page and the folders open are
 where this computer's window was left, as the pane sizes are), and a

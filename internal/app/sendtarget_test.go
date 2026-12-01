@@ -52,7 +52,6 @@ func newSendFarm(t *testing.T) *sendFarm {
 	f.web2, f.c2 = addTerm(t, a, "web-2", "45.56.78.91", false)
 	f.db1, f.c3 = addTerm(t, a, "db-1", "10.0.0.12", true)
 	a.NewTab()
-	a.openPanelTab(s, tabCommands)
 	a.active = 0
 	tt.Frame()
 	return f
@@ -137,13 +136,16 @@ func TestSendTargetAll(t *testing.T) {
 	}
 	f.want(t, "Memory", "free -m\r", "free -m\r", "")
 
-	// From the panel row: its session once.
-	a.active = slices.IndexFunc(a.sessions, (*Session).isPanelTab)
-	tt.Frame()
-	if err := tt.Click("Ports"); err != nil {
-		t.Fatalf("%v; texts %q", err, tt.Texts())
+	// From the panel window: its session once.
+	a.openPanelWindow(f.web1, tabCommands)
+	panel := a.panelRowOf(f.web1)
+	wt := f.p.show(t, panelKind(panel))
+	wt.Frame()
+	if err := wt.Click("Ports"); err != nil {
+		t.Fatalf("%v; texts %q", err, wt.Texts())
 	}
-	f.want(t, "from the panel row", "ss -tlnp\r", "ss -tlnp\r", "")
+	f.want(t, "from the panel window", "ss -tlnp\r", "ss -tlnp\r", "")
+	a.closeSession(panel)
 
 	// The bar: its own session alone, and the bar is emptied.
 	a.active = 0

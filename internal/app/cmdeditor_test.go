@@ -482,18 +482,19 @@ func TestCmdEditorSendAll(t *testing.T) {
 	}
 	f.want(t, "Send", "uptime\rdf -h\r", "uptime\rdf -h\r", "")
 
-	// From the panel row, which shows the editor too: no question now.
-	a.active = slices.IndexFunc(a.sessions, (*Session).isPanelTab)
-	tt.Frame()
-	if !tt.HasText(locales.CmdEditorSaveAs()) {
-		t.Fatalf("no editor in the panel row: %q", tt.Texts())
+	// From the panel window, which shows the editor too: no question now.
+	a.openPanelWindow(f.web1, tabCommands)
+	wt := f.p.show(t, panelKind(a.panelRowOf(f.web1)))
+	wt.Frame()
+	if !wt.HasText(locales.CmdEditorSaveAs()) {
+		t.Fatalf("no editor in the panel window: %q", wt.Texts())
 	}
-	tt.Key(0, ui.KeyEscape) // nothing to give the keyboard to
-	clickSend(t, tt, locales.QuickSend())
+	wt.Key(0, ui.KeyEscape) // nothing to give the keyboard to
+	clickSend(t, wt, locales.QuickSend())
 	if a.sendTo.ask != nil {
 		t.Fatal("asked again")
 	}
-	f.want(t, "from the panel row", "uptime\rdf -h\r", "uptime\rdf -h\r", "")
+	f.want(t, "from the panel window", "uptime\rdf -h\r", "uptime\rdf -h\r", "")
 }
 
 // Send is disabled while no session of the target is connected, and in
@@ -695,7 +696,6 @@ func TestCmdEditorShots(t *testing.T) {
 			a, p := f.a, f.p
 			p.SetLocale(lang)
 			demoQuick(a, lang != "en")
-			a.closeSession(a.sessions[slices.IndexFunc(a.sessions, (*Session).isPanelTab)])
 			a.active, a.bottomTab = 0, tabCommands
 			tt := ui.NewTester(func(c *ui.Context) {
 				c.SetMenuPresentation(ui.PopoverMenus)

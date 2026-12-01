@@ -219,6 +219,9 @@ type App struct {
 
 	// The secondary windows that are open.
 	windows map[WindowKind]bool
+	// drawing is the panel row whose window's view is being built
+	// (paneltab.go): nil while the main window's, or none, is.
+	drawing *Session
 
 	// The editor of remote files (fileeditor.go).
 	fe fileEditor
@@ -229,6 +232,7 @@ type App struct {
 	agentOptionCheck agentCheck
 	// Quitting: asking whether to, or told to go ahead.
 	askingQuit, quitApproved bool
+	askingCloseSession       bool
 
 	// The question before replacing files.
 	replace *replaceQuestion
@@ -335,12 +339,10 @@ func (a *App) View(c *ui.Context) {
 	a.saveLayoutAtRest(c)
 	a.saveCmdTextAtRest(c)
 	a.syncTick(c)
+	a.leavePanelRow(-1)
+	a.retitlePanelWindows()
 	if a.fullScreen.on {
-		if s := a.current(); s.isPanelTab() {
-			a.panelArea(c, s)
-		} else {
-			a.terminalArea(c)
-		}
+		a.terminalArea(c)
 		a.dialogs(c)
 		return
 	}
@@ -349,9 +351,15 @@ func (a *App) View(c *ui.Context) {
 	a.dialogs(c)
 }
 
+// cycle selects the session d rows on, around the ends, over the panel
+// rows, which are never selected.
 func (a *App) cycle(d int) {
-	if n := len(a.sessions); n > 0 {
+	n := len(a.sessions)
+	for range n {
 		a.active = ((a.active+d)%n + n) % n
+		if !a.current().isPanelTab() {
+			return
+		}
 	}
 }
 
@@ -372,17 +380,22 @@ func (a *App) sidebar(c *ui.Context) {
 // mainArea is the terminal over the bottom panel, or over its tabs alone
 // while it is collapsed (panelhide.go); the terminal beside the panel in
 // the right column, or beside the strip that shows it while it is hidden
-// (rightcolumn.go); or a panel row's panel (paneltab.go). With the
-// monitor on the right, the right column holds it too, on top, over the
-// panel when that is there.
+// (rightcolumn.go); the panel alone while it is maximized, or the terminal
+// alone while the panel is in a window of its own (paneltab.go). With
+// the monitor on the right, the right column holds it too, on top, over
+// the panel when that is there.
 func (a *App) mainArea(c *ui.Context) {
 	var monitor func()
 	if a.monitorOnRight() {
 		monitor = func() { a.rightMonitor(c) }
 	}
 	terminal := func() { a.terminalArea(c) }
-	if s := a.current(); s.isPanelTab() {
-		a.withRightColumn(c, func() { a.panelArea(c, s) }, monitor, nil)
+	if a.panelRowOf(a.current()) != nil {
+		a.withRightColumn(c, terminal, monitor, nil)
+		return
+	}
+	if a.panelMaximized() {
+		a.withRightColumn(c, func() { a.bottomPanel(c, &a.bottomTab) }, monitor, nil)
 		return
 	}
 	if a.panelOnRight() {
@@ -411,7 +424,7 @@ func (a *App) terminalOverPanel(c *ui.Context) {
 }
 
 // The bottom panel's tabs, in order: their index in a.bottomTab, a panel
-// row's panelTab and bottomTabs.
+// window's panelTab and bottomTabs.
 const (
 	tabFiles = iota
 	tabTransfers
@@ -450,8 +463,8 @@ func (a *App) bottomTabs() []bottomTab {
 }
 
 // bottomPanel is the files of the active session, the transfers, and
-// the session's other tabs, on the tab *tab: a.bottomTab under the
-// terminal, a panel row's own in it.
+// the session's other tabs, on the tab *tab: a.bottomTab in the main
+// window, a panel window's own in it.
 func (a *App) bottomPanel(c *ui.Context, tab *int) {
 	tabs := a.bottomTabs()
 	ui.Column(c).Fill().Background(theme.Background).Children(func() {
@@ -518,25 +531,26 @@ func (a *App) reconnect(s *Session) {
 		a.askSecret(need, func() { a.reconnect(s) })
 		return
 	}
-	s.disconnect()
+	s.stopConnection(true)
 	a.connect(s, a.passwords[s.Host.ID])
 }
 
-// closeSession closes the row of s: its session, with its panel row, or
-// a panel row alone, which ends nothing.
+// closeSession closes the row of s: its session, with its panel window,
+// or a panel row alone, whose window closes, which ends nothing.
 func (a *App) closeSession(s *Session) {
+	if s.isPanelTab() {
+		a.closePanelWindow(s)
+		return
+	}
+	if p := a.panelRowOf(s); p != nil {
+		a.closePanelWindow(p)
+	}
 	i := slices.Index(a.sessions, s)
 	if i < 0 {
 		return
 	}
-	if !s.isPanelTab() {
-		if p := a.panelRowOf(s); p != nil {
-			a.closeSession(p)
-			i = slices.Index(a.sessions, s)
-		}
-		a.transfers.cancelSession(s)
-		s.disconnect()
-	}
+	a.transfers.cancelSession(s)
+	s.disconnect()
 	a.sessions = slices.Delete(a.sessions, i, i+1)
 	if a.active >= len(a.sessions) || a.active > i {
 		a.active--
@@ -544,6 +558,7 @@ func (a *App) closeSession(s *Session) {
 	if a.active < 0 && len(a.sessions) > 0 {
 		a.active = 0
 	}
+	a.leavePanelRow(-1)
 }
 
 // CloseAll ends every connection, as the main window closes, closes the

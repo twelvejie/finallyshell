@@ -18,8 +18,6 @@ xattr -dr com.apple.quarantine /Applications/Finallyshell.app
 
 or open System Settings, Privacy & Security, and click "Open Anyway". Windows SmartScreen may also warn about the unsigned installer: click "More info", then "Run anyway".
 
-On Intel Macs the app draws its frames in memory rather than with the GPU, where some drivers leave the window blank and a frame that never finishes takes the whole session with it. If your Mac's GPU is fine with Metal, `MYGO_GPU=1` uses it.
-
 Check a download with `sha256sum -c --ignore-missing SHA256SUMS`.
 
 Finallyshell is offered under the PolyForm Noncommercial License 1.0.0 or the PolyForm Internal Use License 1.0.0 (`LICENSE.txt`); `THIRD_PARTY_LICENSES.txt` lists the software it includes.
@@ -47,8 +45,6 @@ xattr -dr com.apple.quarantine /Applications/Finallyshell.app
 ```
 
 或者在“系统设置 › 隐私与安全性”里点“仍要打开”。Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
-
-在 Intel Mac 上应用用内存绘制，不经过 GPU：有些驱动会让窗口一片空白，一帧画不完还会拖住整个应用。如果你的 Mac 的 GPU 用 Metal 正常，`MYGO_GPU=1` 可以用回它。
 
 用 `sha256sum -c --ignore-missing SHA256SUMS` 校验下载的文件。
 

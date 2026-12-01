@@ -20,8 +20,9 @@ import (
 // of tabs at the column's bottom.
 //
 // The state is the settings' BottomPanelHidden, saved with the pane
-// sizes. A panel row (paneltab.go) is the panel itself and ignores it, as
-// full screen, which shows the terminal alone, does.
+// sizes. A maximized panel and a panel window (paneltab.go) are the panel
+// itself and ignore it, as full screen, which shows the terminal alone,
+// does.
 
 // setBottomPanelHidden collapses the bottom panel, or opens it, and
 // saves the choice.
@@ -36,12 +37,19 @@ func (a *App) setBottomPanelHidden(hidden bool) {
 // toggleBottomPanel opens the collapsed bottom panel, or collapses it.
 func (a *App) toggleBottomPanel() { a.setBottomPanelHidden(!a.bottomHidden) }
 
-// openBottomTab shows tab in the bottom panel of the selected row: a
-// panel row's own, else the one under the terminal, which opens if it
-// was collapsed.
+// openBottomTab shows tab in the bottom panel of the session shown: in
+// its window when the panel is there, which comes to the front, else in
+// the main window, where the panel opens if it was collapsed.
 func (a *App) openBottomTab(tab int) {
-	*a.shownBottomTab() = tab
-	if !a.current().isPanelTab() {
+	if p := a.panelRowOf(a.connSession()); p != nil {
+		p.panelTab = tab
+		a.retitlePanelWindows()
+		a.plat.FocusWindow(panelKind(p))
+		a.redraw()
+		return
+	}
+	a.bottomTab = tab
+	if !a.panelMaximized() { // maximized, it shows whatever the setting
 		a.setBottomPanelHidden(false)
 	}
 }
@@ -60,9 +68,14 @@ func (a *App) collapsedMainArea(c *ui.Context) {
 // alone under the terminal, where it shows no tab as chosen and a click
 // on one opens the panel on it. Under the terminal it has the button
 // that collapses and opens the panel, and the context menu
-// (bottomPanelMenu); a panel row's has neither.
+// (bottomPanelMenu); a maximized panel's and a panel window's have
+// neither.
 func (a *App) panelTabRow(c *ui.Context, tabs []bottomTab, tab *int, collapsed bool) {
-	underTerminal := !a.current().isPanelTab()
+	underTerminal := a.drawing == nil && !a.panelMaximized()
+	scroll := &a.panelTabsScroll
+	if a.drawing != nil {
+		scroll = &a.drawing.panelScroll
+	}
 	row := ui.Row(c).PaddingX(6).AlignItems(ui.Center).BorderColor(colors.line)
 	if collapsed {
 		row.BorderWidth(1, 0, 0, 0)
@@ -81,7 +94,7 @@ func (a *App) panelTabRow(c *ui.Context, tabs []bottomTab, tab *int, collapsed b
 		// right column, so that the buttons stay in view; the wheel
 		// scrolls them too (tabsWheel).
 		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Scrollbars(false).
-			TrackScroll(&a.panelTabsScroll).HandleInput(a.tabsWheel).Children(func() {
+			TrackScroll(scroll).HandleInput(func(ev ui.InputEvent) bool { return tabsWheel(scroll, ev) }).Children(func() {
 			if collapsed {
 				a.collapsedTabs(c, labels, tab)
 			} else {
@@ -91,7 +104,7 @@ func (a *App) panelTabRow(c *ui.Context, tabs []bottomTab, tab *int, collapsed b
 		if underTerminal {
 			a.bottomPanelButton(c)
 		}
-		a.panelCornerButton(c, *tab)
+		a.panelCornerButtons(c, *tab)
 	})
 }
 
@@ -158,8 +171,7 @@ func (a *App) bottomPanelMenu(m *ui.Menu) {
 // over the panel's tabs scroll them sideways while they do not fit: down
 // toward the last tab. Sideways scrolling, and any while they fit, goes on
 // to the container as it would without it.
-func (a *App) tabsWheel(ev ui.InputEvent) bool {
-	s := &a.panelTabsScroll
+func tabsWheel(s *ui.ScrollState, ev ui.InputEvent) bool {
 	if ev.Kind != ui.InputScroll || ev.DX != 0 || ev.DY == 0 || s.MaxX <= 0 || ev.Mods&ui.Ctrl != 0 {
 		return false
 	}

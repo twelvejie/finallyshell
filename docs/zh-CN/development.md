@@ -21,7 +21,7 @@
 
 ## 运行
 
-Finallyshell 需要 Go 1.27.3+。界面用 [MyGo](https://github.com/egoist/mygo) 的原生 UI，终端是 MyGo 的 terminal 插件，底层是 libghostty-vt，运行时加载，所以不需要 cgo。
+Finallyshell 需要 Go 1.27.4+。界面用 [MyGo](https://github.com/egoist/mygo) 的原生 UI，终端是 MyGo 的 terminal 插件，底层是 libghostty-vt，运行时加载，所以不需要 cgo。
 
 ```sh
 go tool mygo dev     # 开发模式，改代码自动重启
@@ -186,7 +186,7 @@ internal/
     session.go       一个会话：连接、终端、监控、SFTP；错误信息的翻译
     sidebar.go       左侧：监控面板、竖向会话列表
     conntree.go      左侧面板的“连接”页：两页之间的切换、连接管理器的树（只有一列）、记住展开的文件夹
-    paneltab.go      面板行：会话的底部面板单独成列表里的一行，共用会话的连接（connSession）
+    paneltab.go      底部面板放大（占满终端的位置），或放到独立窗口并在列表里有一行，共用会话的连接（connSession）
     local.go         本地终端：在本机运行程序的标签（没有 Host），打开和启动它，监控和面板各页对它显示什么，它的选项
     agenticon.go     会话行上显示 shell 里运行的编程智能体的图标：shell 跟随（shelldir.go）为它做的读取，“会话标签”选项
     netifaces.go     网速曲线的网卡菜单：标签、选择网卡、按主机保存选择
@@ -202,6 +202,8 @@ internal/
     start.go         新标签页：快速连接、搜索、清空最近连接
     splits.go        分隔条：各区域的最小尺寸，大小的保存和恢复，从末端算大小的分隔
     files.go         文件面板：目录树、文件表格、拖入上传
+    file_sort.go     会话内的表头排序，预先计算文字键并排序行索引
+    file_search.go   当前文件夹搜索：工具栏的搜索框，以及由排序和过滤得出的表格行
     fileops.go       重命名、删除、新建文件夹和文件：对话框和目录树的右键菜单
     fileicons.go     文件面板的图标主题：后台读取、显示图标、安装和删除
     options_fileicons.go “文件管理 › 文件图标主题”页
@@ -254,7 +256,7 @@ internal/
 
 ## 子窗口
 
-和 FinalShell 一样，设置这类对话框是独立的窗口（MyGo 的子窗口，`WindowOptions.Parent`），不是主窗口里的浮层。目前有选项窗口、连接管理器、连接编辑器、“导入连接”窗口和文件编辑器，都是主窗口的子窗口，例外是从连接管理器打开的连接编辑器和导入窗口：它们是连接管理器的模态子窗口，和 FinalShell 一样。这样做的结果：
+和 FinalShell 一样，设置这类对话框是独立的窗口（MyGo 的子窗口，`WindowOptions.Parent`），不是主窗口里的浮层。目前有选项窗口、连接管理器、连接编辑器和“导入连接”窗口，都是主窗口的子窗口，例外是从连接管理器打开的连接编辑器和导入窗口：它们是连接管理器的模态子窗口，和 FinalShell 一样。文件编辑器和面板的窗口用同一套代码打开，但它们是顶层窗口（下面的 `TopLevel`），因为要在里面工作很久。这样做的结果：
 
 - macOS 上编辑器是连接管理器的 sheet，盖在连接管理器上，不挡主窗口。sheet 没有标题栏，所以模态窗口在 macOS 上把标题（“编辑连接”或“新建连接”）显示在窗口顶部（`windows.go` 的 `sheets`）。连接管理器默认 900×640，比编辑器大，sheet 放得下。
 - Windows 上只禁用连接管理器，主窗口照常可用。
@@ -263,8 +265,8 @@ internal/
 
 子窗口是这样工作的：
 
-- 每种窗口（`WindowKind`）同时只开一个：`a.openWindow(spec, view)` 在已经打开时只把它提到前面。`WindowSpec` 写标题（locales 里的函数，切换语言时重新取）、内容区大小、最小尺寸、父窗口（默认主窗口）和是否模态。
-- 窗口里按 Esc（macOS 上还有 Cmd+W）或调用 `a.closeWindow(kind)` 关闭。关闭父窗口会一起关闭它的子窗口；关闭主窗口会关闭所有子窗口。`WindowSpec.OwnKeys` 把 Esc 和 Cmd+W 留给窗口自己（文件编辑器用 Cmd+W 关闭标签）。`CloseRequested` 在用户点关闭按钮时先问窗口，返回 false 就不关（编辑器有没保存的修改时先问），程序自己关窗口不问。`Closed` 在窗口关掉后调用。标题变了（编辑器换了标签）调用 `Platform.RetitleWindow`。
+- 每种窗口（`WindowKind`）同时只开一个：`a.openWindow(spec, view)` 在已经打开时只把它提到前面。`WindowSpec` 写标题（locales 里的函数，切换语言时重新取）、内容区大小、最小尺寸、父窗口（默认主窗口）和是否模态。`TopLevel` 让它成为和主窗口并排的窗口，而不是子窗口：没有所有者，不是模态，可以最小化，点哪个窗口哪个就到前面。文件编辑器和面板的窗口是顶层窗口；它们的询问画在自己的视图里，不会开在它们后面。
+- 窗口里按 Esc（macOS 上还有 Cmd+W）或调用 `a.closeWindow(kind)` 关闭。关闭父窗口会一起关闭它的子窗口；关闭主窗口会关闭所有子窗口，MyGo 不会跟着关掉的顶层窗口由主窗口关闭时调用的 `App.CloseAll` 关闭。`WindowSpec.OwnKeys` 把 Esc 和 Cmd+W 留给窗口自己（文件编辑器用 Cmd+W 关闭标签）。`CloseRequested` 在用户点关闭按钮时先问窗口，返回 false 就不关（编辑器有没保存的修改时先问），程序自己关窗口不问。`Closed` 在窗口关掉后调用。标题变了（编辑器换了标签）调用 `Platform.RetitleWindow`。
 - 所有窗口共用一个 `App`，都在 UI 线程上。一个窗口只会在自己的输入之后重绘。改了别的窗口也显示的状态（保存的主机、设置）之后调用 `a.redraw()`，重绘所有窗口。`App.post` 投递的工作做完也会重绘所有窗口。
 - 测试里 `fakePlatform` 记下打开的窗口，`p.show(t, kind)` 用一个单独的 `ui.Tester` 画出它的内容。
 
@@ -277,6 +279,8 @@ internal/
 | Linux | GTK `transient_for` 父窗口 | `gtk_window_set_modal`：GTK 会挡住本程序其他所有窗口的输入，不只是父窗口。Wayland 下窗口位置由合成器决定 |
 
 子窗口打开时居中在父窗口上方，不能最小化。
+
+顶层窗口在 MyGo 里没有 `Parent`，可以最小化（读 MyGo v0.10.0 后端代码得知，没在真机上试过）：Windows 上它没有所有者，所以不会一直压在主窗口上面，有自己的任务栏按钮，主窗口最小化时它留在原处；macOS 上它是一个 `NSWindow`，MyGo 不把它排在主窗口上面，也不随主窗口隐藏，最小化到 Dock；Linux 上它不 `transient_for` 任何窗口。它打开时仍然居中在主窗口上方，Wayland 下除外。`Platform.FocusWindow` 先还原最小化的窗口，再聚焦。
 
 ## 选项窗口加一页
 
@@ -317,6 +321,8 @@ var xshellReader = &Reader{
 - 每个终端自己的东西在 `pane` 上：终端、查找栏（`findState`）、跟随 shell 目录和前台程序的读取（`shellDirState`）、本地程序的标题。每个连接的东西留在 `Session` 上：客户端、SFTP、监控、隧道、命令输入框。
 - `Session.term()` 是获得焦点的分屏的终端，`Session.pane()` 是获得焦点的分屏：会话没有别的终端需要同步。命令输入框的 `sendLine`、命令页、命令编辑器和发送目标都通过它到达会话，所以都发给获得焦点的分屏，每个会话一次。
 - `connect` 在同一个连接上按树的顺序依次给树里每个分屏打开 shell：第一次是只有一个分屏的树，重新连接时是会话原来的树。`connectLocal` 对本地程序也一样。分屏（`splitPane`）在会话的客户端上再开一个 shell，不在 UI 线程上，shell 开好后才加上分屏。
+- SSH 重新连接时只结束传输（`pane.stopShell`），旧终端保持可见，直到新终端安装。`restorePaneHistory` 在 UI 线程之外等待读取结束，导出 MyGo 的带样式 `History`，按原宽度送给新终端。`paneConn` 在历史恢复和 UI 安装完成前暂缓读取服务器输出。取消连接时也会释放尚未安装的终端，UI 接管前先停止这个自动释放。关闭分屏或标签时，`pane.end` 同时释放传输和终端。本地终端重新连接沿用原来的释放方式。
+- 已结束的备用屏幕模式 47/1047/1049 在导出历史前恢复整个主屏幕，即使退出备用模式后光标位于保留文字的上方。文件读取结果只应用于仍是当前连接的 SFTP 客户端；已取消的连接不能覆盖新文件面板，结束连接也会清除文件加载和目录树忙碌标记。
 - 分屏的终端结束时（`paneExited`）：还有别的分屏且客户端还活着（在连接上发一个 keepalive 请求就知道），只关闭这个分屏；否则会话断开，和只有一个终端时一样，并保留分屏树给重新连接用。
 - 跟随分屏 shell 的读取用 `monitor.ShellPick` 从 `/proc` 读它：按打开的顺序（`paneTree.order`）它在连接的 shell 里排第几，也就是它们在服务器上启动时间的顺序。
 - `paneTree.remove` 和 `paneTree.insert` 把一个分屏拿出来、放到另一个分屏的前面或后面。拖动分屏松手时调用的 `paneTree.move` 就是先拿出来再放进去，并保持 `paneTree.order` 不变：挪过的分屏仍然读自己的 shell，因为它看的是 shell 打开的顺序，不是分屏的位置。`paneTree.swap`（“交换分屏”快捷键）交换两个叶子的分屏。

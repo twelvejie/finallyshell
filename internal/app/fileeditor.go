@@ -70,10 +70,10 @@ type editTab struct {
 	raw       []byte
 	decodedAt uint64
 	bom       bool
-	// enc is the encoding the file saves in; savedEnc and savedEnding
-	// what it was saved in last: changing either is a change to save.
+	// enc is the encoding the file saves in; savedEnc what it was saved
+	// in last: changing it is a change to save. Line endings are the
+	// buffer's, each line's own, which Modified compares.
 	enc, savedEnc textEncoding
-	savedEnding   string
 	notUTF8       bool // it is not UTF-8: suggest GB18030 while enc is UTF-8
 	// The file's time and size on the server as read or last saved, to
 	// tell another change before a save replaces it.
@@ -94,11 +94,14 @@ type editTab struct {
 	openErr    error
 	openedWith string // the local copy, once opened
 
-	// Modified, as of the buffer's version modAt: asking the buffer
-	// compares the whole text.
+	// Modified, and the line endings, as of the buffer's version modAt:
+	// asking the buffer compares the whole text, and counting the endings
+	// reads it. Converting the endings keeps the version, so it sets
+	// modKnown to false.
 	modKnown bool
 	modAt    uint64
 	modBuf   bool
+	ends     lineEndings
 }
 
 func (t *editTab) name() string { return path.Base(t.path) }
@@ -136,11 +139,28 @@ func (t *editTab) modified() bool {
 	if t.code == nil {
 		return false
 	}
+	t.refresh()
+	return t.modBuf || t.enc != t.savedEnc
+}
+
+// lineEndings are the line endings of t's text as it would be saved.
+func (t *editTab) lineEndings() lineEndings {
+	if t.code == nil {
+		return lineEndings{}
+	}
+	t.refresh()
+	return t.ends
+}
+
+// refresh asks the buffer again whether it is modified, and counts its
+// line endings, when it changed since.
+func (t *editTab) refresh() {
 	buf := t.code.Buffer
 	if v := buf.Version(); !t.modKnown || v != t.modAt {
 		t.modKnown, t.modAt, t.modBuf = true, v, buf.Modified()
+		t.ends = lineEndings{}
+		buf.WriteTo(&t.ends)
 	}
-	return t.modBuf || buf.LineEnding() != t.savedEnding || t.enc != t.savedEnc
 }
 
 func (t *editTab) markSaved() {
@@ -178,12 +198,16 @@ func (f *fileState) entry(names []string) (remotefs.Entry, bool) {
 	return f.entries[i], true
 }
 
-// fileEditorSpec is the editor's window: big, as an editor's is.
+// fileEditorSpec is the editor's window: big, as an editor's is, and an
+// ordinary window beside the main one, as one works in it for long: the
+// terminal can come in front of it, and it can be minimized. Its
+// questions are drawn in its own view, so they are never behind it.
 func (a *App) fileEditorSpec() WindowSpec {
 	return WindowSpec{
 		Kind: WindowFileEditor, Title: a.fileEditorTitle,
 		Width: 1000, Height: 700, MinWidth: 560, MinHeight: 360,
-		OwnKeys: true, CloseRequested: a.closeFileEditorRequested, Closed: a.fileEditorClosed,
+		OwnKeys: true, TopLevel: true,
+		CloseRequested: a.closeFileEditorRequested, Closed: a.fileEditorClosed,
 	}
 }
 
@@ -290,10 +314,11 @@ func (a *App) fillEditTab(t *editTab, data []byte, fi fs.FileInfo) {
 	t.enc, t.savedEnc = encUTF8, encUTF8
 	d := decodeText(data, encUTF8)
 	t.notUTF8 = !utf8.Valid(data)
+	// The buffer keeps each line's ending as the file has it (\n, \r\n or
+	// a lone \r), and its text only \n.
 	buf := editor.NewBuffer(d.text)
-	buf.SetLineEnding(d.ending)
-	buf.SetLanguage(languageOf(t.path, d.text))
-	t.bom, t.savedEnding = d.bom, d.ending
+	buf.SetLanguage(languageOf(t.path, buf.Line(0)))
+	t.bom = d.bom
 	t.code = &editor.State{Buffer: buf, Font: codeFont, Label: t.name()}
 	t.decodedAt = buf.Version()
 	t.modKnown = false
@@ -313,8 +338,7 @@ func (a *App) setEncoding(t *editTab, enc textEncoding) {
 	if buf.Version() == t.decodedAt && !t.modified() {
 		d := decodeText(t.raw, enc)
 		buf.Reset(d.text)
-		buf.SetLineEnding(d.ending)
-		t.bom, t.savedEnding = d.bom, d.ending
+		t.bom = d.bom
 		t.decodedAt = buf.Version()
 		t.savedEnc = enc
 		t.modKnown = false
@@ -334,8 +358,10 @@ func (a *App) saveTab(t *editTab, overwrite bool) {
 		return
 	}
 	buf := t.code.Buffer
-	ending, enc, version := buf.LineEnding(), t.enc, buf.Version()
-	data, err := encodeText(buf.String(), enc, ending, t.bom && enc == encUTF8)
+	// Each line is written with its own ending, as the file had it unless
+	// the user changed it.
+	text, enc, version := bufferText(buf), t.enc, buf.Version()
+	data, err := encodeText(text, enc, t.bom && enc == encUTF8)
 	if err != nil {
 		t.saveErr, t.closeAfterSave = err, false
 		return
@@ -364,8 +390,9 @@ func (a *App) saveTab(t *editTab, overwrite bool) {
 				return
 			}
 			t.raw, t.mtime, t.size = data, fi.ModTime(), fi.Size()
-			t.savedEnding, t.savedEnc, t.savedAt = ending, enc, time.Now()
-			if buf.Version() == version { // not edited while it saved
+			t.savedEnc, t.savedAt = enc, time.Now()
+			// Not edited while it saved, its endings not converted either.
+			if buf.Version() == version && bufferText(buf) == text {
 				t.markSaved()
 				t.decodedAt = version
 			}
@@ -395,16 +422,35 @@ func (a *App) reloadTab(t *editTab) {
 				return
 			}
 			d := decodeText(data, enc)
-			buf := t.code.Buffer
-			buf.Set(d.text)
-			buf.SetLineEnding(d.ending)
+			setFileText(t.code.Buffer, d.text)
 			t.markSaved()
 			t.raw, t.mtime, t.size = data, fi.ModTime(), fi.Size()
-			t.bom, t.savedEnding, t.savedEnc = d.bom, d.ending, enc
-			t.decodedAt = buf.Version()
+			t.bom, t.savedEnc = d.bom, enc
+			t.decodedAt = t.code.Buffer.Version()
 			a.fe.refocus = true
 		})
 	}()
+}
+
+// setFileText replaces buf's text with text, a file's as read, as one
+// edit, which Undo takes back, each line ending as the file has it. The
+// line breaks an edit makes take the endings of those they replace, so
+// a file whose lines all end the same way has its endings converted to
+// that one after; one with mixed endings that the edit did not give
+// back is set without an undo step instead.
+func setFileText(buf *editor.Buffer, text string) {
+	buf.Set(text)
+	if bufferText(buf) == text {
+		return
+	}
+	var e lineEndings
+	e.Write([]byte(text))
+	if only := e.only(); only != "" {
+		buf.SetLineEnding(only)
+	}
+	if bufferText(buf) != text {
+		buf.Reset(text)
+	}
 }
 
 // requestCloseTab closes t, asking first when it has changes.

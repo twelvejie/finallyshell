@@ -17,12 +17,22 @@ import (
 type fileState struct {
 	cwd      string
 	pathEdit string
-	entries  []remotefs.Entry
-	loading  bool
-	err      error
-	table    ui.ListState
-	chosen   ui.Selection[string] // names in cwd
-	row      int
+	// entries are the folder's files, in the table's sort order; shown are
+	// the rows the table shows, those of entries the search lets through
+	// (rows derives them). row, the keyboard cursor, is an index into shown,
+	// and chosen names only rows in shown.
+	entries    []remotefs.Entry
+	shown      []remotefs.Entry
+	search     fileSearch
+	loading    bool
+	err        error
+	table      ui.ListState
+	sort       ui.SortOrder
+	sortedBy   ui.SortOrder
+	sortLocale string
+	chosen     ui.Selection[string] // names in cwd
+	row        int
+	focusTable bool // give the table the keyboard focus once it is built
 
 	// reveal is a name to choose in the table once cwd is read again: a
 	// file just renamed or made.
@@ -59,14 +69,16 @@ func (f *fileState) init() {
 	f.subdirs = map[string][]string{}
 	f.treeBusy = map[string]bool{}
 	f.row = -1
+	f.sort = ui.SortOrder{Column: "name"}
 	f.treeRow = -1
 	f.tree.Open.Add("/")
 }
 
-// chosenNames are the names of the rows chosen in the table.
+// chosenNames are the names of the rows chosen in the table, in the
+// order it shows them.
 func (f *fileState) chosenNames() []string {
 	var names []string
-	for _, e := range f.entries {
+	for _, e := range f.rows() {
 		if f.chosen.Has(e.Name) {
 			names = append(names, e.Name)
 		}
@@ -95,6 +107,9 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 	go func() {
 		entries, err := remotefs.ReadDir(sc, dir)
 		a.post(func() {
+			if s.sftp != sc {
+				return
+			}
 			f.loading = false
 			if err != nil {
 				if !quiet {
@@ -104,13 +119,15 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 				return
 			}
 			f.err = nil
-			if dir != f.cwd {
-				f.chosen.Clear()
-				f.row = -1
+			f.setEntries(dir, entries)
+			if f.reveal != "" && !slices.ContainsFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }) &&
+				slices.ContainsFunc(f.entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }) {
+				// The file just made or renamed doesn't match the search:
+				// show the whole folder rather than hide it.
+				f.closeSearch()
+				f.rows()
 			}
-			f.cwd, f.pathEdit, f.entries = dir, dir, entries
-			f.subdirs[dir] = dirNames(dir, entries)
-			if i := slices.IndexFunc(entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
+			if i := slices.IndexFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
 				f.chosen.Clear()
 				f.chosen.Add(f.reveal)
 				f.row = i
@@ -153,6 +170,9 @@ func (a *App) loadSubdirs(s *Session, dir string) {
 	go func() {
 		entries, err := remotefs.ReadDir(sc, dir)
 		a.post(func() {
+			if s.sftp != sc {
+				return
+			}
 			delete(f.treeBusy, dir)
 			if err != nil {
 				f.subdirs[dir] = []string{}
@@ -190,11 +210,11 @@ func entryKind(e remotefs.Entry) string {
 
 func fileColumns() []ui.TableColumn {
 	return []ui.TableColumn{
-		{ID: "name", Title: locales.ColName(), MinWidth: 160},
-		{ID: "size", Title: locales.ColSize(), Width: 90, Align: ui.End},
-		{ID: "type", Title: locales.ColType(), Width: 90},
-		{ID: "modified", Title: locales.ColModified(), Width: 140},
-		{ID: "perms", Title: locales.ColPermissions(), Width: 100},
+		{ID: "name", Title: locales.ColName(), MinWidth: 160, Sortable: true},
+		{ID: "size", Title: locales.ColSize(), Width: 90, Align: ui.End, Sortable: true},
+		{ID: "type", Title: locales.ColType(), Width: 90, Sortable: true},
+		{ID: "modified", Title: locales.ColModified(), Width: 140, Sortable: true},
+		{ID: "perms", Title: locales.ColPermissions(), Width: 120, Sortable: true},
 		{ID: "owner", Title: locales.ColOwner(), Width: 96},
 	}
 }
@@ -212,9 +232,10 @@ func (a *App) filePanel(c *ui.Context) {
 	f := &s.files
 	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
 		ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
-			if ui.TextInput(c, &f.pathEdit).Grow(1).Submitted() {
+			if ui.TextInput(c, &f.pathEdit).Grow(filePathGrow).MinWidth(80).Submitted() {
 				a.openDir(s, f.pathEdit)
 			}
+			a.fileSearchField(c, s)
 			if widgets.IconButton(c, "arrow-up", locales.ParentFolder()).Clicked() && f.cwd != "" {
 				a.openDir(s, path.Dir(f.cwd))
 			}
@@ -288,7 +309,12 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 	}, func(dir string) {
 		row := ui.Row(c).Gap(5).Grow(1).Radius(4)
 		a.dropZone(row, s, dir)
-		row.ContextMenu(func(m *ui.Menu) { a.treeMenu(c, m, s, dir) })
+		menu := func(m *ui.Menu) { a.treeMenu(c, m, s, dir) }
+		if a.settings.SFTPQuickDelete {
+			row.PopoverMenu(menu)
+		} else {
+			row.ContextMenu(menu)
+		}
 		row.Children(func() {
 			name := path.Base(dir)
 			// "/" is a folder like any other, not a workspace's root,
@@ -309,8 +335,12 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 
 func (a *App) fileTable(c *ui.Context, s *Session) {
 	f := &s.files
-	entries := f.entries
+	entries := f.rows()
 	f.table.Selected = &f.row
+	f.table.Sort = &f.sort
+	// Sorted again, the list shows the rows that now come first where it
+	// is scrolled, rather than following the row that was at its top.
+	f.table.KeepOffset = true
 	f.table.Selection = &f.chosen
 	f.table.Key = func(i int) any { return entries[i].Name }
 	f.table.Label = func(i int) string { return entries[i].Name }
@@ -354,6 +384,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 				ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
 			}
 		}).Grow(1)
+		if f.focusTable && f.table.Focus(c) {
+			f.focusTable = false
+		}
+		if len(entries) == 0 && len(f.entries) > 0 {
+			// The search hides every row: say so, under the header.
+			widgets.Muted(c, locales.NoMatchingFiles()).Attach(ui.AnchorTop, ui.AnchorTop).Top(40)
+		}
 		// A double click or Enter opens a folder, or a file in the editor.
 		if t.Submitted() && f.row >= 0 && f.row < len(entries) {
 			if e := entries[f.row]; e.IsDir() {
@@ -371,9 +408,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			a.askRename(s, path.Join(f.cwd, e.Name), e.IsDir())
 		}
 		if del && f.chosen.Len() > 0 {
-			a.askDeleteChosen(s)
+			a.deleteChosen(s, false)
 		}
-		t.ContextMenu(func(m *ui.Menu) {
+		menu := func(m *ui.Menu) {
 			names := f.chosenNames()
 			if e, ok := f.entry(names); ok && editable(e) {
 				if m.Item(locales.Edit()).Chosen() {
@@ -396,9 +433,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			if m.Item(locales.Rename()).Shortcut(0, ui.KeyF2).Disabled(!one).Chosen() && one {
 				a.askRename(s, path.Join(f.cwd, e.Name), e.IsDir())
 			}
-			if m.Item(locales.Delete()).Shortcut(0, ui.KeyDelete).Disabled(len(names) == 0).Chosen() && len(names) > 0 {
-				a.askDeleteChosen(s)
+			canChmod := one && !e.Link
+			if m.Item(locales.ChangePermissions()).Disabled(!canChmod).Chosen() && canChmod {
+				a.askFilePermissions(s, path.Join(f.cwd, e.Name))
 			}
+			a.fileDeleteMenu(m, s, len(names) > 0, true, func(quick bool) {
+				a.deleteChosen(s, quick)
+			})
 			m.Separator()
 			if m.Item(locales.Refresh()).Chosen() {
 				a.openDir(s, f.cwd)
@@ -406,7 +447,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			if len(names) == 1 && m.Item(locales.CopyPath()).Chosen() {
 				c.WriteClipboard(path.Join(f.cwd, names[0]))
 			}
-		})
+		}
+		if a.settings.SFTPQuickDelete {
+			// Use the same style as the tree and show the shortcut on the submenu row.
+			t.PopoverMenu(menu)
+		} else {
+			t.ContextMenu(menu)
+		}
 		if over {
 			ui.Text(c, locales.DropToUpload(f.cwd)).Padding(6, 12).Radius(6).
 				Background(theme.Accent).TextColor(theme.AccentText).

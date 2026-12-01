@@ -43,6 +43,13 @@ type WindowSpec struct {
 	// OwnKeys leaves Escape and Cmd+W to the view, which closes the
 	// window itself, as the file editor closes a tab with Cmd+W.
 	OwnKeys bool
+	// TopLevel makes the window one of its own beside the main window,
+	// not a child of it: it does not stay above it and can be minimized,
+	// as a panel's window (paneltab.go) and the file editor's. It has no
+	// owner and is not Modal: Parent only says which window it opens
+	// centered over. It does not close with the main window either:
+	// closeWindows closes it.
+	TopLevel bool
 	// CloseRequested, when set, is asked as the user closes the window
 	// with the system's close button: false keeps it open, as when the
 	// window asks first. Closing it from the app does not ask.
@@ -122,7 +129,7 @@ func (a *App) windowOpen(kind WindowKind) bool { return a.windows[kind] }
 // closeWindows closes every secondary window, as the main one hides to
 // the tray, but the file editor's while it has changes to save, unless
 // the app quits. A parent takes its children with it, so the order does
-// not matter.
+// not matter; a top-level window has no parent, and closes only here.
 func (a *App) closeWindows() {
 	kinds := make([]WindowKind, 0, len(a.windows))
 	for k := range a.windows {

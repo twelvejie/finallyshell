@@ -38,17 +38,16 @@ func (e textEncoding) codec() encoding.Encoding {
 	return nil
 }
 
-// decodedText is a file's text as the editor holds it.
+// decodedText is a file's text as the editor's buffer is made with it.
 type decodedText struct {
-	text   string // with \n line endings
-	ending string // the line ending to save with: "\n" or "\r\n"
-	bom    bool   // the file starts with UTF-8's byte order mark, which text leaves out
+	text string // with the file's line endings: \n, \r\n or a lone \r
+	bom  bool   // the file starts with UTF-8's byte order mark, which text leaves out
 }
 
 // decodeText reads raw in enc. UTF-8 keeps bytes that are not UTF-8 as
 // they are, so that a file saves back as it was where it was not edited.
-// Line endings become \n, and the file's, \r\n when most of its lines
-// end in it, is what it saves with: a file with both saves with one.
+// Line endings stay as the file has them: the buffer keeps each line's
+// own, and writes it back when the file is saved (bufferText).
 func decodeText(raw []byte, enc textEncoding) decodedText {
 	var d decodedText
 	if enc == encUTF8 && bytes.HasPrefix(raw, utf8BOM) {
@@ -60,18 +59,67 @@ func decodeText(raw []byte, enc textEncoding) decodedText {
 			raw = out
 		}
 	}
-	text := string(raw)
-	crlf := strings.Count(text, "\r\n")
-	lf := strings.Count(text, "\n") - crlf
-	d.ending = "\n"
-	if crlf > 0 {
-		text = strings.ReplaceAll(text, "\r\n", "\n")
-		if crlf >= lf {
-			d.ending = "\r\n"
-		}
-	}
-	d.text = text
+	d.text = string(raw)
 	return d
+}
+
+// bufferText is the text of buf as its file has it, each line with its
+// own line ending, as it is saved.
+func bufferText(buf *editor.Buffer) string {
+	var b strings.Builder
+	buf.WriteTo(&b)
+	return b.String()
+}
+
+// lineEndings counts the line endings of a text written to it, as the
+// buffer's WriteTo writes it: \n, \r\n and lone \r.
+type lineEndings struct {
+	lf, crlf, cr int
+	lastCR       bool // the bytes so far end in \r, which a \n may follow
+}
+
+func (e *lineEndings) Write(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	nl, crlf := bytes.Count(p, []byte("\n")), bytes.Count(p, []byte("\r\n"))
+	cr := bytes.Count(p, []byte("\r")) - crlf
+	if e.lastCR && p[0] == '\n' { // a \r\n split between two writes
+		e.cr--
+		crlf++
+	}
+	e.lf += nl - crlf
+	e.crlf += crlf
+	e.cr += cr
+	e.lastCR = p[len(p)-1] == '\r'
+	return len(p), nil
+}
+
+// only is the ending every line has, \n for a text of one line, and ""
+// when the lines do not all end the same way.
+func (e lineEndings) only() string {
+	switch {
+	case e.crlf == 0 && e.cr == 0:
+		return "\n"
+	case e.lf == 0 && e.cr == 0:
+		return "\r\n"
+	case e.lf == 0 && e.crlf == 0:
+		return "\r"
+	}
+	return ""
+}
+
+// endingName is how the status bar names a line ending, or mixed ones.
+func endingName(ending string) string {
+	switch ending {
+	case "\n":
+		return "LF"
+	case "\r\n":
+		return "CRLF"
+	case "\r":
+		return "CR"
+	}
+	return locales.EditorMixedEndings()
 }
 
 // unencodableError is a character the encoding a file saves in has not.
@@ -85,12 +133,9 @@ func (e *unencodableError) Error() string {
 	return locales.EditorCannotEncode(e.line, string(e.enc), string(e.char))
 }
 
-// encodeText is the bytes of a file of text, its line endings \n, saved
-// in enc with ending.
-func encodeText(text string, enc textEncoding, ending string, bom bool) ([]byte, error) {
-	if ending == "\r\n" {
-		text = strings.ReplaceAll(text, "\n", "\r\n")
-	}
+// encodeText is the bytes of a file of text, its line endings as they
+// are, saved in enc.
+func encodeText(text string, enc textEncoding, bom bool) ([]byte, error) {
 	codec := enc.codec()
 	if codec == nil {
 		if bom {
@@ -102,13 +147,15 @@ func encodeText(text string, enc textEncoding, ending string, bom bool) ([]byte,
 	if err == nil {
 		return out, nil
 	}
-	// Say which character it was.
+	// Say which character it was, and on which line: lines end in \n,
+	// \r\n or a lone \r.
 	e := codec.NewEncoder()
-	line := 1
+	line, prev := 1, rune(0)
 	for _, r := range text {
-		if r == '\n' {
+		if r == '\r' || r == '\n' && prev != '\r' {
 			line++
 		}
+		prev = r
 		if r == utf8.RuneError {
 			continue
 		}

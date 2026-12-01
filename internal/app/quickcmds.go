@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -47,6 +48,17 @@ type quickState struct {
 	naming *groupNaming
 	ed     *quickEditor // the editor window's fields, while it is open
 	box    cmdEditor    // the command editor beside the buttons (cmdeditor.go)
+
+	// fit is what the buttons were last fitted to (quickButtonLimit).
+	fit quickFit
+}
+
+// quickFit is the width the buttons' row had and the window's when the
+// buttons were last built, and how many frames in a row were asked for
+// because only the row's changed.
+type quickFit struct {
+	row, win float32
+	settling int
 }
 
 // groupNaming is the group whose name is being typed in place, in the
@@ -113,7 +125,7 @@ func (a *App) sendQuick(c *ui.Context, s *Session, cmd *config.QuickCommand) {
 		}
 	}
 	a.sendToTargets(s, send, func() {
-		if s != nil && barLive(s) && !a.current().isPanelTab() {
+		if s != nil && barLive(s) && a.drawing == nil && a.terminalShown() {
 			s.bar.popup, s.bar.toTerm = popupNone, true
 		}
 	})
@@ -131,12 +143,18 @@ func (a *App) barLine(s *Session, cmd *config.QuickCommand) (string, bool) {
 }
 
 // putInBar puts line in s's command bar, without sending it, the caret
-// at its end and the keyboard in the bar; from a panel row, the
-// session's row shows again.
+// at its end and the keyboard in the bar; a maximized panel gives the
+// terminal its place back, and from a panel window the main window comes
+// to the front on the session.
 func (a *App) putInBar(c *ui.Context, s *Session, line string) {
-	if p := a.current(); p.isPanelTab() {
-		a.backToTerminal(p)
+	if a.drawing != nil { // from its panel window: the main window shows it
+		if i := slices.Index(a.sessions, s); i >= 0 {
+			a.active = i
+		}
+		a.plat.FocusWindow(WindowMain)
+		a.redraw()
 	}
+	s.panelMax = false
 	b := &s.bar
 	b.popup = popupNone
 	b.text, b.newCaret, b.caretSet, b.focus = line, utf8.RuneCountInString(line), true, true
@@ -437,9 +455,11 @@ func (a *App) quickButtons(c *ui.Context, store *config.QuickCommands, s *Sessio
 	// built: the loop goes on over the list as it was.
 	var act func()
 	area := ui.Scroll(c.Key("quick-buttons")).Grow(1).MinHeight(0).Children(func() {
-		ui.Row(c).Wrap().Gap(6).Padding(2, 8, 8, 8).Children(func() {
+		row := ui.Row(c.Key("quick-row")).Wrap().Gap(6).Padding(2, quickRowPadding, 8, quickRowPadding)
+		limit := a.quickButtonLimit(c, row)
+		row.Children(func() {
 			for _, cmd := range cmds {
-				a.quickButton(c, store, s, live, cmd, &act)
+				a.quickButton(c, store, s, live, limit, cmd, &act)
 			}
 		})
 		if len(cmds) == 0 {
@@ -465,14 +485,78 @@ func (a *App) quickButtons(c *ui.Context, store *config.QuickCommands, s *Sessio
 	}
 }
 
+// quickButtonMaxWidth is the most a command's button takes, in DIPs; it
+// never takes more than the panel's width either. quickRowPadding is the
+// padding of the buttons' row at each side.
+const (
+	quickButtonMaxWidth = 420
+	quickRowPadding     = 8
+)
+
+// quickButtonLimit is the most a button of row can be wide: the row's
+// content, up to quickButtonMaxWidth. quickButton measures the name
+// against it, to tell what else the button has room for.
+//
+// MyGo lays a frame out after it is built, so the width is the one the
+// last frame gave the row: a frame built as the window or the panel is
+// resized fits its buttons to the width before. One more frame is asked
+// for then, which has the new width: at once when the window's size
+// changed, and when the row's width is another than the one last seen, as
+// after a divider moved or the scrollbar came, twice in a row at most so
+// that two widths that bring each other about cannot go on forever. The
+// first frame the row shows in has no width yet, and takes the maximum.
+func (a *App) quickButtonLimit(c *ui.Context, row ui.Element) float32 {
+	fit := &a.quickUI.fit
+	rowW := row.Bounds().W
+	winW, _ := c.Size()
+	switch {
+	case winW != fit.win:
+		fit.settling = 0
+		c.Invalidate()
+	case rowW != fit.row && fit.settling < 2:
+		fit.settling++
+		c.Invalidate()
+	case rowW == fit.row:
+		fit.settling = 0
+	}
+	fit.row, fit.win = rowW, winW
+	limit := float32(quickButtonMaxWidth)
+	if w := rowW - 2*quickRowPadding; w > 0 {
+		limit = min(limit, w)
+	}
+	return limit
+}
+
+// quickPreviewLeast is how many characters of a command its gray line
+// shows at least, before the ellipsis: with room for fewer the line is
+// left out, rather than be an ellipsis alone.
+const quickPreviewLeast = 3
+
 // quickButton is cmd's button: its name and, in gray, its one line, or
-// how many lines it has. A click sends it; it drags, and takes a command
-// dropped on it; its context menu has the rest.
-func (a *App) quickButton(c *ui.Context, store *config.QuickCommands, s *Session, live bool, cmd *config.QuickCommand, act *func()) {
+// how many lines it has. The name has the room first, of limit, the most
+// the button can be wide: the gray line gets what the name leaves and is
+// cut to it, and is left out when that would not show quickPreviewLeast
+// characters of it; the count of lines is left out when the name does not
+// fit beside it; the name is cut only when it does not fit alone. MyGo's
+// flex shrink would take from the name as well, so the name is measured.
+// A click sends the command; it drags, and takes a command dropped on
+// it; its context menu has the rest. Its tooltip is quickCommandTooltip's.
+func (a *App) quickButton(c *ui.Context, store *config.QuickCommands, s *Session, live bool, limit float32, cmd *config.QuickCommand, act *func()) {
 	lines := config.QuickCommandLines(cmd.Text)
 	title := cmd.Title()
-	btn := ui.Button(c.Key(cmd.ID), "").Label(title).Tooltip(cmd.Text).AccessDisabled(!live).
-		MaxWidth(420).MinWidth(0).Border(1, theme.Border).Drag(quickDrag{cmd.ID})
+	named := strings.TrimSpace(cmd.Name) != ""
+	tip := cmd.Text
+	if named {
+		tip = title + "\n" + tip
+	}
+	// The padding, gap and border are the theme's for a button, set here
+	// so that the room counted below is the room the button has.
+	t := c.Theme()
+	const border = 1
+	padX, gap := t.Space(3.5), t.Space(1.5)
+	btn := ui.Button(c.Key(cmd.ID), "").Label(title).Description(cmd.Text).AccessDisabled(!live).
+		MaxWidth(quickButtonMaxWidth).MaxWidthPercent(100).MinWidth(0).
+		Padding(t.Space(1.5), padX).Gap(gap).Border(border, theme.Border).Drag(quickDrag{cmd.ID})
 	switch {
 	case btn.Dragging():
 		btn.Opacity(0.4)
@@ -480,19 +564,55 @@ func (a *App) quickButton(c *ui.Context, store *config.QuickCommands, s *Session
 		btn.Opacity(0.5)
 	}
 	if _, over := ui.DragOver[quickDrag](btn); over {
-		btn.Border(1, theme.Accent)
+		btn.Border(border, theme.Accent)
+	}
+	const (
+		previewFontSize = 12
+		badgeFontSize   = 11
+		badgePadX       = 4
+	)
+	width := func(s string, f ui.Font) float32 {
+		w, _ := ui.ShapeText(s, f, 0).Size()
+		return w
+	}
+	// room is what the name leaves in the button for what follows it,
+	// after the gap between them; a DIP is kept for the rounding.
+	room := limit - 2*(padX+border) - width(title, ui.Font{Family: t.Font, Size: t.FontSize}) - gap - 1
+	preview, badge := "", ""
+	switch {
+	case len(lines) > 1:
+		badge = locales.QuickLines(len(lines))
+		if room < width(badge, ui.Font{Family: t.Font, Size: badgeFontSize})+2*(badgePadX+border) {
+			badge = ""
+		}
+	case len(lines) == 1 && named:
+		preview = strings.TrimSpace(lines[0])
+		least := preview
+		if r := []rune(preview); len(r) > quickPreviewLeast {
+			least = string(r[:quickPreviewLeast]) + "…"
+		}
+		if room < width(least, ui.Font{Family: "monospace", Size: previewFontSize}) {
+			preview = ""
+		}
+	}
+	// Beside its gray line or its count the name fits whole, and does not
+	// give way; alone it is cut where the button ends.
+	nameShrink := float32(1)
+	if preview != "" || badge != "" {
+		nameShrink = 0
 	}
 	btn.Children(func() {
-		ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+		ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(nameShrink)
 		switch {
-		case len(lines) > 1:
-			ui.Text(c, locales.QuickLines(len(lines))).FontSize(11).TextColor(theme.TextMuted).
-				Padding(0, 4).Border(1, theme.Border).Radius(3).SingleLine().Shrink(0)
-		case len(lines) == 1 && strings.TrimSpace(cmd.Name) != "":
-			ui.Text(c, strings.TrimSpace(lines[0])).Font("monospace").FontSize(12).TextColor(theme.TextMuted).
+		case badge != "":
+			ui.Text(c, badge).FontSize(badgeFontSize).TextColor(theme.TextMuted).
+				Padding(0, badgePadX).Border(border, theme.Border).Radius(3).SingleLine().Shrink(0)
+		case preview != "":
+			ui.Text(c, preview).Font("monospace").FontSize(previewFontSize).TextColor(theme.TextMuted).
 				SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 		}
 	})
+	quickCommandTooltip(c, btn, tip)
 	btn.ContextMenu(func(m *ui.Menu) {
 		if m.Item(locales.QuickSend()).Disabled(!live).Chosen() {
 			*act = func() { a.sendQuick(c, s, cmd) }
@@ -548,4 +668,42 @@ func (a *App) quickButton(c *ui.Context, store *config.QuickCommands, s *Session
 	if btn.Clicked() && live {
 		*act = func() { a.sendQuick(c, s, cmd) }
 	}
+}
+
+// quickCommandTooltip shows text, a command under its name, by its
+// button: above it, or below where there is more room. A command that
+// would run past the window's edge is cut to the lines that fit, and
+// ends with a line telling where the whole of it can be read.
+func quickCommandTooltip(c *ui.Context, button ui.Element, text string) {
+	if text == "" {
+		return
+	}
+	ui.TooltipBase(c, button, func(tip ui.Element) {
+		t := c.Theme()
+		const edge = 4
+		padX, padY, gap := t.Space(2), t.Space(1.25), t.Space(1.5)
+		width, height := c.Size()
+		maxWidth := min(t.Space(120), width-2*edge)
+		font := ui.Font{Family: t.Font, Size: t.FontSize - 1, LineHeight: 1.5}
+		lineHeight := font.Size * font.LineHeight
+		box := button.Bounds()
+		room := max(box.Y, height-box.Y-box.H) - edge - gap - 2*padY
+		maxLines := max(1, int(room/lineHeight))
+		_, textHeight := ui.ShapeText(text, font, maxWidth-2*padX).Size()
+		more := textHeight > float32(maxLines)*lineHeight
+		if more {
+			maxLines = max(1, maxLines-1)
+		}
+
+		tip.MaxWidth(maxWidth).Padding(padY, padX).Radius(t.Space(1.25)).
+			Background(t.Text).TextColor(t.Background).FontSize(font.Size).
+			Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.2)).
+			AttachTo(button, ui.AnchorTop, ui.AnchorBottom).AttachEdgeMargin(edge).Margin(0, 0, gap, 0).
+			Children(func() {
+				ui.Text(c, text).FixedLineHeight(lineHeight).MaxLines(maxLines)
+				if more {
+					ui.Text(c, locales.QuickTooltipMore()).FixedLineHeight(lineHeight).SingleLine()
+				}
+			})
+	})
 }

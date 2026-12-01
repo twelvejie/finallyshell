@@ -29,7 +29,7 @@ type renameState struct {
 // canRename reports whether s's tab can be renamed: a new tab has no host
 // to name it after yet, and a panel row (paneltab.go) is named after its
 // session and its tab.
-func canRename(s *Session) bool { return !s.isNewTab() && !s.isPanelTab() }
+func canRename(s *Session) bool { return !s.isNewTab() }
 
 // startRename shows the field in place of the name of s's row.
 func (a *App) startRename(s *Session) {

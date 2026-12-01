@@ -9,7 +9,7 @@ supported. [configuration.md](configuration.md) covers the files on disk;
 
 - [Window layout](#window-layout)
 - [Sessions and tabs](#sessions-and-tabs)
-  - [Bottom panel in a tab of its own](#bottom-panel-in-a-tab-of-its-own)
+  - [Bottom panel maximized or in a window](#bottom-panel-maximized-or-in-a-window)
   - [Coding agents in tabs](#coding-agents-in-tabs)
 - [Connections page](#connections-page)
 - [New tab and quick connect](#new-tab-and-quick-connect)
@@ -85,7 +85,7 @@ are vertical:
 
 The bottom panel can collapse to its row of tabs, which stays at the
 bottom, and the terminal takes the rest of the height. The chevron at the
-right end of the tab row, before "Open in its own tab", hides the panel
+right end of the tab row, before "Open in new window", hides the panel
 (chevron down, "Hide panel") and shows it again (chevron up, "Show
 panel"); so do "Hide panel" and "Show panel" in the tab row's context menu
 and the shortcut "Show or hide the bottom panel" (Cmd+J on macOS,
@@ -93,8 +93,8 @@ Ctrl+Shift+J on Windows and Linux). While the panel is collapsed, a click
 on a tab's label opens it on that tab, at the height it had before, and
 so does anything that opens one of its tabs, such as a click on the
 server monitor's process list, which opens Processes. The choice is kept
-in `settings.json` and restored at the next start. A panel opened in a
-tab of its own is the panel itself and is not affected, and full screen
+in `settings.json` and restored at the next start. A maximized panel and
+a panel window are the panel itself and are not affected, and full screen
 shows the terminal alone either way.
 
 The bottom panel can also go on the right of the terminal: "Move panel to
@@ -109,8 +109,8 @@ and a thin strip at the terminal's right edge keeps the "Show panel"
 button (chevron left; the hide button in the tab row is a chevron right);
 the shortcut, the strip's context menu and anything that opens one of the
 panel's tabs show it again, as at the bottom. The side is kept in
-`settings.json`. A panel opened in a tab of its own ignores it, and full
-screen is unchanged.
+`settings.json`. A maximized panel and a panel window ignore it, and
+full screen is unchanged.
 
 The server monitor can go on the right too: "Move to right side" at the
 top of its context menu puts it in the same column, and "Move to left
@@ -122,8 +122,8 @@ monitor is on top and the panel below, with a divider between them.
 Hiding the panel there collapses it to its row of tabs at the column's
 bottom, with the "Show panel" button (chevron up) at its end, and the
 monitor takes the height; a click on a tab opens the panel on it. The
-monitor follows the current session wherever it is, and a panel opened
-in a tab of its own has it beside it. The side is kept in
+monitor follows the current session wherever it is, and a maximized
+panel has it beside it. The side is kept in
 `settings.json`; full screen shows the terminal alone.
 
 ## Sessions and tabs
@@ -134,6 +134,12 @@ green for connected, yellow for
 connecting, red for failed. The list scrolls, and sessions can be
 reordered by dragging. The context menu of a session has Reconnect,
 Duplicate session, Disconnect, Rename and Close.
+
+To close everything at once, right-click the blank area of the session
+list and choose "Close all": it closes every session, local terminal and
+new tab, and the app stays open. With **Confirm before closing SSH
+sessions** on it asks once if an SSH session is connected or connecting.
+A list full of sessions has no blank area, and so no such menu.
 
 A session tab can have a name of its own for this run, to tell apart
 several tabs open to the same server. "Rename" in its context menu, or F2
@@ -177,40 +183,61 @@ On the first connection to a host, a dialog shows the host key
 fingerprint. Once trusted, it is written to `finallyshell/known_hosts` in
 the config directory. A connection whose host key has changed is refused.
 
-### Bottom panel in a tab of its own
+### Bottom panel maximized or in a window
 
-The button at the right end of the bottom panel's tabs ("Open in its own
-tab", two arrows pointing out) opens a panel row: a row in the session
-list, indented right below its session, that shows the bottom panel in
-the whole right side, without the terminal, for the tables that want
-height, such as Processes and Network. The row shows the icon and the
-name of the tab it shows, such as "Network". Its tooltip, and the text
-the list finds as you type, is "server1 | Network", with the session's
-current name; a panel row is not renamed itself. The session's own row
-keeps its terminal and its bottom panel as before.
+Two buttons at the right end of the bottom panel's tabs give the panel
+more room, for the tables that want height, such as Processes and
+Network.
 
-- The panel row is another view of the same session, not a second
+"Maximize panel" (two arrows pointing out) shows the panel in the whole
+main area, in place of the terminal. The session list does not change.
+The button is then "Restore panel" (two arrows pointing in), which brings
+the terminal back.
+
+- It is a state of the session: other sessions are as they were, and the
+  session is still maximized when you come back to it. It is not kept
+  across restarts.
+- The panel shows whatever "Hide panel" and its place (bottom or right)
+  say, and its tab row has no hide button or context menu meanwhile.
+- Full screen shows the terminal alone, and the panel is maximized again
+  after it. The keys of the panes, and the one that shows or hides the
+  panel, wait for the terminal.
+- "Put in the command bar" on the Commands tab restores the terminal.
+
+"Open in new window" (a square with an arrow) moves the panel to a window
+of its own, titled "server1 | Network": the session's current name and
+the tab the window shows. While it is open the main window shows the
+session's terminal alone, and the session has a panel row: a row in the
+session list, indented right below it, with the name of the window's tab.
+Closing the window brings the panel back under the terminal.
+
+- The window is another view of the same session, not a second
   connection: it uses the session's connection, files, tunnels,
-  processes and network lists. A folder opened in the panel row is the
-  one the session's row shows too.
+  processes and network lists.
 - It has its own selected tab, which starts at the one selected when it
-  opened; the row's icon and name follow it. A click on the side panel's
-  process list shows its Processes tab.
-- A session has at most one panel row: the button selects it when it is
-  already open.
-- In the panel row the button is "Back to terminal" (two arrows pointing
-  in), which selects the session's row. The panel row stays until it is
-  closed with its × or its context menu (Back to terminal, Close).
+  opened; the row's name and the window's title follow it. A click on
+  the side panel's process list shows the window's Processes tab and
+  brings the window to the front.
+- A click on the panel row brings the window to the front. The row's ×
+  and its context menu (Show window, Close) close the window. The row is
+  never the selected one: the arrow keys and the next and previous tab
+  keys go over it.
+- A session has at most one panel window. It is a window beside the main
+  one, not above it: it can go on another screen or behind, and be
+  minimized. Cmd+W closes it on macOS; Escape does not, as it cancels
+  what the panel is doing.
+- The panel's dialogs (rename, delete, replace, signal, trace route)
+  show in the window. "Put in the command bar" brings the main window to
+  the front on the session.
 - Dragging the session moves its panel row with it; the panel row cannot
-  be dragged alone. Closing the session closes its panel row too, and
-  reconnecting keeps it, showing the new connection. Closing the panel
-  row ends nothing.
+  be dragged alone. Closing the session closes its window too, and
+  reconnecting keeps it, showing the new connection. Closing the window
+  ends nothing. Hiding the app to the tray and quitting close it.
 - A panel row is not a session: the count in "Sessions (N)" and the
-  question when quitting leave it out.
-- The terminal's actions do nothing in a panel row: full screen, find,
-  the command bar.
-- A new tab has no button. A session that failed or was disconnected
-  still opens its panel row, whose pages show the session's state.
+  question when quitting leave it out, and it is not renamed itself.
+- A new tab has neither button. A session that failed or was
+  disconnected still maximizes its panel or opens its window, whose
+  pages show the session's state.
 
 ### Coding agents in tabs
 
@@ -401,7 +428,8 @@ opens one in that tab. There is no default shortcut.
   app's, and each transfer's Retry and Open act on its own session. The
   Files, Tunnels, Processes and Network tabs stay, so the layout doesn't
   move when switching tabs, and each says "Not available in a local
-  terminal". The bottom panel has no "Open in its own tab" button for it.
+  terminal". The bottom panel has no "Maximize panel" or "Open in new
+  window" button for it.
 - The server monitor, on either side, shows a line "Local terminal" in
   place of the server's stats, and nothing is polled. The coding agent's
   icon on the tab is not shown.
@@ -493,6 +521,20 @@ first: "Connect to N servers?", naming the folder. A connection whose
 password is not known asks for it, and the next ones wait, so the
 prompts come one at a time; Cancel skips that connection and goes on
 with the next. The Connections page has the same item.
+
+In both the connection manager and the Connections page, Ctrl-click
+(Cmd-click on macOS) adds or removes individual rows; Shift-click selects
+a range. Right-click a selected row and choose "Connect Selected", or
+press Enter, to open only the selected, visible connections in tree order.
+Selected folders do not include their contents automatically; deleted
+connections are skipped. More than 10 connections asks first. Other row
+menu actions still apply to the row the menu was opened on. Enter uses
+the visible selection even when the keyboard cursor is on a different,
+unselected row. F2 and Delete act on the keyboard cursor only while its
+row is selected.
+
+Dragging several selected rows moves them together. If a selected folder
+also contains selected descendants, those descendants stay inside it.
 
 Dragging a connection or folder onto a folder row moves it into that
 folder. Dropping it on a connection row moves it into the folder of that
@@ -1050,7 +1092,14 @@ script that also runs on BusyBox. When tools such as `lscpu`, `nproc` or
 ## Terminal
 
 The top right is the terminal. When a session disconnects, the last screen
-stays, and a "Reconnect" bar appears at the top.
+stays, and a "Reconnect" bar appears at the top. Reconnecting SSH keeps the
+previous output and scrollback in each pane, with the new shell's output
+appended below it. A failed reconnect retains the old output for another
+attempt. A full-screen program's alternate screen is left behind while the
+main shell history is kept. Closing the tab or application releases this
+history; it is not saved across application restarts.
+
+![SSH output retained after reconnect](../screenshots/reconnect-history-en.png)
 
 ### Find
 
@@ -1084,9 +1133,8 @@ system's full screen. Pressing it again leaves full screen.
   when the app leaves its full screen.
 - Leaving the system's full screen by the system's means (the green button
   on macOS) also leaves the app's full screen.
-- On a [panel row](#bottom-panel-in-a-tab-of-its-own), which has no
-  terminal, the key does nothing. Going to a panel row while in full
-  screen shows its panel alone.
+- With the [bottom panel maximized](#bottom-panel-maximized-or-in-a-window),
+  full screen still shows the terminal alone.
 - A [split](#splits) session shows all its panes in full screen.
 
 ### Splits
@@ -1322,6 +1370,52 @@ The "Files" tab at the bottom right browses the server over SFTP: a folder
 tree on the left, a file table on the right (with multiple selection), and
 a path bar where a path can be typed directly.
 
+### Sorting files
+
+Click **Name**, **Size**, **Type**, **Modified** or **Permissions** in the
+file table's header to sort by that column. Clicking the active header
+reverses its order; choosing another column starts ascending. An arrow
+shows the direction. The default is Name ascending, ignoring case. The
+list stays scrolled where it is, so sorted from the top it shows the rows
+that now come first.
+
+- Directories remain before files in either direction. Size compares
+  bytes, with directories kept in name order and broken links without a
+  measurable size after measurable files.
+- Type compares the label displayed in the current language; changing
+  the language updates that ordering. Modified compares the full file
+  timestamp. Permissions compares the rwx value, such as `0644` or `0755`.
+- Equal values use name order so refreshes do not shuffle ties. Selected
+  files and the keyboard cursor follow their names when rows move;
+  renamed or new files are revealed at their sorted position.
+- The sort stays when refreshing or opening another directory during the
+  session. Each session has its own sort; it is not saved or synced. The
+  directory tree keeps its name order. User/group is not sortable.
+
+### Searching the folder
+
+The magnifier button after the path bar opens a search field in its
+place. It filters the table a quarter of a second after the last key, or
+at once with Enter: the rows whose name holds the text anywhere, without
+case, files and folders alike, in the table's sort order. When nothing
+matches, the table says "No matching files". The folder tree is not
+filtered, and the search looks only in the current folder, not in its
+subfolders.
+
+- Escape or the field's × clears the search, every row comes back, and
+  the field folds back into the button; so does clicking elsewhere while
+  the field is empty. While the search filters the rows the field stays
+  open, so it shows that the list is filtered.
+- Another folder starts with no search. A refresh keeps it.
+- Rows hidden by the search are no longer selected, so Delete, Download
+  and the other actions only act on rows you can see; clearing the
+  search does not select them again.
+- A file you create or rename that the search would hide clears the
+  search, so the new row shows, selected. Files that appear in other
+  ways, such as an upload finishing, show only if they match.
+- In a narrow panel, such as the right column, the open field takes part
+  of the path bar's width, and the path bar keeps the larger part.
+
 ### Following the terminal's folder
 
 When the shell's working directory changes, as after `cd /var/log`, the
@@ -1425,17 +1519,18 @@ written, relative or absolute, not resolved.
 
 ### File operations
 
-Files and folders can be renamed, deleted and created from the context
-menus of the file table and of the folder tree:
+The context menus of the file table and folder tree offer operations on
+remote files and folders:
 
 - The file table's menu has New folder, New file, Rename (one item
-  chosen) and Delete (one or more chosen). With the table focused, F2
+  chosen), Change permissions (one file or folder chosen), and Delete
+  (one or more chosen). With the table focused, F2
   renames the chosen item and Delete (or Cmd+Backspace on macOS) deletes
   the chosen items.
 - The folder tree's menu acts on the folder right-clicked, without
   opening it: Open, Upload files, Upload folder (into that folder), New
-  folder, New file, Rename, Delete, Refresh and Copy path. `/` has no
-  Rename or Delete.
+  folder, New file, Rename, Change permissions, Delete, Refresh and
+  Copy path. `/` has no Rename, Change permissions or Delete.
 
 Rename, New folder and New file ask for a name. Rename starts with the
 name chosen up to its extension, as Finder and Explorer do. A name that is
@@ -1444,12 +1539,27 @@ taken in the folder: a rename never replaces another file, and a new file
 never empties one that is there. Errors from the server (such as
 permission denied) show in the dialog, which stays open.
 
-Delete always asks first. A folder is deleted with everything in it. Links
+Change permissions reads the current permissions from the server. Tick
+Read, Write and Execute for the owner, group and others, then choose OK
+to save over SFTP. The dialog edits one file or folder at a time, keeps
+special mode bits, and leaves symbolic links and folder contents alone.
+
+Regular Delete always asks first. A folder is deleted with everything in it. Links
 are never followed: deleting a link to a folder removes the link, not the
-folder it points to. Up to 16 files of a folder are removed at the same
-time, so large folders don't wait for each round trip. Canceling the
-dialog stops a delete that is still running; what was already removed
-stays removed.
+folder it points to. Regular Delete uses SFTP and removes up to 16 files
+of a folder at the same time. Canceling the dialog stops a delete that is
+still running; what was already removed stays removed.
+
+**Options › File manager › Enable Fast Delete (rm)** turns **Delete** in
+the file table and folder tree into a submenu with **Regular Delete** and
+**Fast Delete (rm)**. The setting is off by default. Fast Delete runs
+`rm -rf` in batches over one SSH session, avoiding per-file SFTP round
+trips. The server must allow SSH command execution, provide `xargs -0`,
+`sh` and `rm`, and expose the same paths to the shell and SFTP.
+**Confirm before fast deletion** is checked by default. Clear it to start
+as soon as you choose the menu item. The dialog shows any command error.
+On older SSH servers, such as OpenSSH before 7.9, deletion may continue
+after you select Cancel.
 
 After a change the folder is listed again and a renamed or new item is
 chosen in the table. When the current folder, or one it is in, is
@@ -1587,11 +1697,15 @@ treated as TOML by MyGo.
 
 ### Window
 
-There is one editor window (a child window of the main window, 1000×700,
-resizable), with a tab for each file. Each tab remembers the session it
-came from. The window title is `host:path` of the selected tab, and a tab
-with unsaved changes shows a dot. Opening a file that is already open
-switches to its tab.
+There is one editor window (1000×700, resizable), with a tab for each
+file. It is an ordinary window beside the main window, not above it:
+whichever of the two is clicked comes to the front, so the terminal can be
+used while a file stays open, and the editor can be minimized or moved to
+another display. Each tab remembers the session it came from. The window
+title is `host:path` of the selected tab, and a tab with unsaved changes
+shows a dot. Opening a file that is already open switches to its tab, and
+opening any file brings the editor window to the front, out of the taskbar
+or Dock if it was minimized.
 
 The toolbar has Save, Undo, Redo, Find, Replace, Go to line, Soft wrap and
 Reload from the server. The status bar at the bottom shows "Saved" or the
@@ -1668,8 +1782,16 @@ they changed (or the file was deleted), it asks whether to "Overwrite" or
 
 ### Line endings and encoding
 
-- The file's line endings are kept (CRLF or LF; a file with both is saved
-  with whichever it has more of).
+- Each line keeps the ending it has in the file (LF, CRLF, or a lone CR
+  as in old Mac files and progress output saved in logs), so saving after
+  an edit changes only what was edited, even in a file whose lines end in
+  different ways. A new line takes the ending of the line it was broken
+  from.
+- The status bar shows the ending every line has, LF, CRLF or CR, or
+  "Mixed" when they differ. Choosing LF or CRLF there converts every line,
+  which is a change to save; choosing the file's own ending again undoes
+  that change for a file that had one ending. Reloading a file with mixed
+  endings cannot be undone when its endings differ from the editor's.
 - UTF-8 is the default, and a leading BOM is kept.
 - For a file that is not valid UTF-8, a notice at the top says it may be in
   GB18030 (or GBK) and offers "Reopen as GB18030". Saving it unchanged
@@ -1923,9 +2045,18 @@ and kept in `quickcommands.json` (see
   after asking; its commands are kept, in no group, under "All".
 - The commands of the group chosen are buttons on the right, in rows
   that wrap. A button shows the command's name and, in gray, the command
-  when it is one line, or how many lines it has; its tooltip is the
-  whole command. The search box above them filters by name and by
-  command, ignoring case.
+  when it is one line, or how many lines it has ("3 lines"); a command
+  without a name shows its first line that is not blank. A button is at
+  most 420 wide, and never wider than the panel. The name has the room
+  first: the gray command is cut to what the name leaves, ending in "…",
+  and is left out when fewer than three characters of it would fit; the
+  count of lines is left out when the name does not fit beside it; the
+  name itself is cut only when it does not fit the button alone. The
+  tooltip is the name and, below it, the whole command; a script too
+  long for the window is cut to the lines that fit, with a last line
+  telling that Edit… in the button's context menu shows all of it. The
+  search box above the buttons filters by name and by command, ignoring
+  case.
 - A click sends the command to the session, through the same path as
   the command bar's Enter: in the session's encoding, the file panel
   following the shell's folder as it does after Enter, and each line that
@@ -1942,8 +2073,8 @@ and kept in `quickcommands.json` (see
   check box for each session, with its status dot and name. While it is
   not the current session, it is in the warning color. The command bar
   does not follow it: it always sends to its own session.
-  - Each session gets the command once (a panel row is its session, not
-    another one). New tabs and sessions that are not connected are
+  - Each session gets the command once (a panel window is its session,
+    not another one). New tabs and sessions that are not connected are
     skipped; the others still get it.
   - The first send after the target changes to anything but the current
     session asks "Send to N sessions?", listing them, with Send and
@@ -1955,7 +2086,7 @@ and kept in `quickcommands.json` (see
     send, and "Put in the command bar" still fills the current session's
     bar only.
 - The buttons are dimmed and send nothing while the session is not
-  connected, in a new tab, and in a panel row whose session is not
+  connected, in a new tab, and in a panel window whose session is not
   connected (with another target: while none of its sessions is
   connected); the commands can still be added, edited and arranged.
 - Right-click a button for Send, Put in the command bar (a one-line
@@ -1970,9 +2101,9 @@ and kept in `quickcommands.json` (see
   several lines, and "Press Enter after each line" (on by default). An
   empty name shows the command's first line instead. Save keeps it; Esc
   or Cancel gives up the changes.
-- The Commands tab can open in a tab of its own (see
-  [above](#bottom-panel-in-a-tab-of-its-own)), for a board of commands
-  as high as the window; its buttons send to its session.
+- The Commands tab can be maximized or open in a window of its own (see
+  [above](#bottom-panel-maximized-or-in-a-window)), for a whole board of
+  commands; its buttons send to its session.
 
 Not supported: commands with parameters to fill in, commands of one host only, syncing the
 commands, and a shortcut per command.
@@ -2025,8 +2156,8 @@ lines in and send them, without saving them as a quick command first.
 - "Save as command" opens the quick command editor on a new command of
   the lines selected, whole as Send takes them, or all of the text, with
   the editor's "Press Enter after each line".
-- The text is the same in every session and in a panel row's Commands
-  tab, and is kept across restarts: it is saved in `commandeditor.txt` in
+- The text is the same in every session and in a panel window's
+  Commands tab, and is kept across restarts: it is saved in `commandeditor.txt` in
   the settings folder (see
   [configuration.md](configuration.md#commandeditortxt)) a second after
   typing stops, and as the app quits. It is not synced. A file that
@@ -2074,6 +2205,10 @@ file icon theme page under [File icon themes](#file-icon-themes).
   menu, Cmd+Q on macOS) asks once first, with the system's message box.
   With the tray option also on, the close button hides the window without
   asking, and only "Quit" asks.
+- Confirm before closing SSH sessions (off by default): enable this under
+  General → Tabs and window to ask before closing a connected or connecting
+  SSH session. Cancel keeps the session open. Confirming ends the connection
+  and cancels any active file transfers.
 - Connections: "Send a keepalive every N seconds", 30 by default, 0 to
   turn keepalives off, up to 3600. See
   [Sessions and tabs](#sessions-and-tabs). Saved as `keepAliveSeconds`.
@@ -2562,7 +2697,8 @@ Notes:
   IBus's preferences, if it does nothing.
 - Show or hide the bottom panel is J as in VS Code. Ctrl+J alone is a
   newline in the shell, so on Windows and Linux it takes Shift too. It
-  does nothing in full screen and on a panel opened in a tab of its own.
+  does nothing in full screen, while the panel is maximized and while it
+  is in a window of its own.
 - The panes' keys are Ghostty's on macOS and Windows Terminal's on
   Windows and Linux (Alt+Shift+= is its Alt+Shift+Plus on a US keyboard).
   Windows Terminal has no key for zoom; Ctrl+Shift+X is Terminator's, and
@@ -2575,9 +2711,10 @@ Notes:
   pane can split. The Shortcuts page accepts these Alt keys for the
   panes' actions, with a warning, and any of them can be changed there.
 - Letters with only Ctrl (Ctrl+A to Ctrl+Z and so on) all belong to the
-  shell and are not used as shortcuts on Windows and Linux. In MyGo's
-  legacy keyboard mode, Ctrl+[, Ctrl+I and Ctrl+M send nothing; that is an
-  upstream issue (#21), and the app does not work around it.
+  shell and are not used as shortcuts on Windows and Linux. Ctrl+[, Ctrl+I
+  and Ctrl+M send Esc, Tab and Enter (0x1b, 0x09, 0x0d) in the legacy
+  keyboard mode that shells use; a program that turns on the Kitty
+  keyboard protocol gets them as their own keys.
 
 ## Layout and split dividers
 
@@ -2587,7 +2724,7 @@ divider restores the default size. Every area has a minimum size, so it
 cannot be dragged out of sight. The sizes are saved in
 `finallyshell/settings.json` and restored at the next start. This includes
 the dividers of the Processes and Network tabs, which every session
-shares, in the bottom panel and in a panel opened in a tab of its own.
+shares, in the bottom panel, in a maximized panel and in a panel window.
 
 The bottom panel can also collapse to its row of tabs (see
 [Window layout](#window-layout)); the divider's position is kept for

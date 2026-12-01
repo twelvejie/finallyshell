@@ -94,6 +94,9 @@ var shellKeys = []keyCase{
 	{"Ctrl+O", ui.Ctrl, ui.KeyO, "\x0f"},
 	{"Ctrl+X", ui.Ctrl, ui.KeyX, "\x18"},
 	{"Ctrl+]", ui.Ctrl, ui.KeyBracketRight, "\x1d"},
+	{"Ctrl+[", ui.Ctrl, ui.KeyBracketLeft, "\x1b"},
+	{"Ctrl+I", ui.Ctrl, ui.KeyI, "\t"},
+	{"Ctrl+M", ui.Ctrl, ui.KeyM, "\r"},
 	{"Ctrl+/", ui.Ctrl, ui.KeySlash, "\x1f"},
 	{"Ctrl+Space", ui.Ctrl, ui.KeySpace, "\x00"},
 	{"Tab", 0, ui.KeyTab, "\t"},
@@ -175,6 +178,16 @@ func TestTerminalKeysReachShell(t *testing.T) {
 	press(keyCase{"Down (application)", 0, ui.KeyDown, "\x1bOB"})
 	term.Feed([]byte("\x1b[?1l"))
 	press(keyCase{"Up (normal)", 0, ui.KeyUp, "\x1b[A"})
+
+	// With the Kitty keyboard protocol on (disambiguate), Ctrl+I, Ctrl+M
+	// and Ctrl+[ keep its CSI u encoding, which tells them from Tab, Enter
+	// and Esc, rather than the C0 controls of the legacy mode.
+	term.Feed([]byte("\x1b[>1u"))
+	press(keyCase{"Ctrl+I (kitty)", ui.Ctrl, ui.KeyI, "\x1b[105;5u"})
+	press(keyCase{"Ctrl+M (kitty)", ui.Ctrl, ui.KeyM, "\x1b[109;5u"})
+	press(keyCase{"Ctrl+[ (kitty)", ui.Ctrl, ui.KeyBracketLeft, "\x1b[91;5u"})
+	term.Feed([]byte("\x1b[<u"))
+	press(keyCase{"Ctrl+I (legacy)", ui.Ctrl, ui.KeyI, "\t"})
 
 	// Plain Ctrl+C interrupts even with a selection: copying is
 	// Ctrl+Shift+C here (Cmd+C on macOS).
