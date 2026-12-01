@@ -35,6 +35,9 @@ type mcpState struct {
 	// hostKeys the host keys their commands' connections ask about.
 	approvals []*approval
 	hostKeys  []*sshx.HostKeyQuestion
+
+	// activity is the agents' activity log (agents_tab.go).
+	activity *agent.ActivityLog
 }
 
 // mcpServer is the app's MCP server, made the first time it is needed.
@@ -42,7 +45,9 @@ type mcpState struct {
 func (a *App) mcpServer() *agent.Server {
 	if a.mcp.server == nil {
 		a.mcp.server = agent.NewServer(a.plat.Updates().Version)
+		a.mcp.server.Activity = a.activityLog()
 		agent.RegisterHostTools(a.mcp.server, a.mcpHosts)
+		agent.RegisterActivityTools(a.mcp.server, a.mcpHosts, a.activityLog())
 		agent.RegisterRunTools(a.mcp.server, a.mcpHosts, a.mcpAllowances(), mcpApprover{a}, a.mcpRun, agent.DefaultRunOptions)
 		agent.RegisterMetricsTools(a.mcp.server, a.mcpHosts, a.mcpStats)
 		agent.RegisterManageTools(a.mcp.server, a.mcpHosts, mcpManager{a}, a.mcpAllowances(), mcpApprover{a}, a.mcpRun, agent.DefaultRunOptions)

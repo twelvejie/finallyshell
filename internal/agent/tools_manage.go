@@ -123,7 +123,10 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 			if err := ask(ctx, req); err != nil {
 				return nil, err
 			}
-			return m.AddHost(ctx, a.HostChange)
+			h, err := m.AddHost(ctx, a.HostChange)
+			req.Hosts = []Host{h}
+			s.record(req, outcomeOf(err), nil)
+			return h, err
 		},
 	})
 	s.Register(Tool{
@@ -161,7 +164,9 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 			if err := ask(ctx, req); err != nil {
 				return nil, err
 			}
-			return m.UpdateHost(ctx, h.ID, a.HostChange)
+			out, err := m.UpdateHost(ctx, h.ID, a.HostChange)
+			s.record(req, outcomeOf(err), nil)
+			return out, err
 		},
 	})
 	s.Register(Tool{
@@ -188,7 +193,9 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 			if err := ask(ctx, req); err != nil {
 				return nil, err
 			}
-			if err := m.RemoveHost(ctx, h.ID); err != nil {
+			err = m.RemoveHost(ctx, h.ID)
+			s.record(req, outcomeOf(err), nil)
+			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"deleted": h.Title(), "id": h.ID}, nil
@@ -268,7 +275,13 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 				if err := ask(ctx, req); err != nil {
 					return nil, err
 				}
-				return m.SetTunnel(ctx, h.ID, *a.Index, on)
+				info, err := m.SetTunnel(ctx, h.ID, *a.Index, on)
+				outcome := outcomeOf(err)
+				if err == nil {
+					outcome = info.Running
+				}
+				s.record(req, outcome, nil)
+				return info, err
 			},
 		})
 	}
@@ -335,13 +348,20 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 			text := strings.Join(config.QuickCommandLines(qc.Text), "\n")
 			req := Request{Client: c.Client, Tool: "run_quick_command", Command: text, Sudo: a.Sudo, Task: strings.TrimSpace(a.Task),
 				Action: fmt.Sprintf("run quick command %q on %d host(s)", qc.Name, len(targets))}
-			results, err := approveAndRun(ctx, v, targets, req, allow, approve, run, opts, a.Timeout, a.Concurrency)
+			results, err := approveAndRun(ctx, s, v, targets, req, allow, approve, run, opts, a.Timeout, a.Concurrency)
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"command": qc.Name, "results": results}, nil
 		},
 	})
+}
+
+func outcomeOf(err error) string {
+	if err != nil {
+		return err.Error()
+	}
+	return "ok"
 }
 
 func findQuick(list []QuickCommandInfo, ref string) (QuickCommandInfo, error) {

@@ -44,6 +44,9 @@ type SyncSettings struct {
 
 	// Passwords includes the saved passwords and key passphrases.
 	Passwords bool `json:"passwords,omitempty"`
+	// NoActivity leaves the coding agents' activity log out: by default
+	// it syncs, in a file of its own beside the sync file.
+	NoActivity bool `json:"noActivity,omitempty"`
 	// Auto syncs at start, after local changes and every Interval
 	// minutes.
 	Auto bool `json:"auto,omitempty"`
@@ -195,6 +198,9 @@ type SyncState struct {
 	// Secrets says whether this device included its saved passwords in
 	// that sync, so that Base's passwords are its own.
 	Secrets bool `json:"secrets,omitempty"`
+	// ActivityBase is the activity file as it was after the last sync of
+	// it, the base its next merge compares both sides with.
+	ActivityBase []byte `json:"activityBase,omitempty"`
 }
 
 func syncStatePath() string { return filepath.Join(Dir(), "sync-state.json") }

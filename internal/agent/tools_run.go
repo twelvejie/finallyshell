@@ -225,7 +225,7 @@ func RegisterRunTools(s *Server, hosts HostsSource, allow *Allowances, approve A
 			}
 			req := Request{Client: c.Client, Tool: "run_command", Command: a.Command, Sudo: a.Sudo, Task: strings.TrimSpace(a.Task)}
 			req.Action = fmt.Sprintf("run on %d host(s): %s", len(targets), a.Command)
-			results, err := approveAndRun(ctx, v, targets, req, allow, approve, run, opts, a.Timeout, a.Concurrency)
+			results, err := approveAndRun(ctx, s, v, targets, req, allow, approve, run, opts, a.Timeout, a.Concurrency)
 			if err != nil {
 				return nil, err
 			}
@@ -238,7 +238,7 @@ func RegisterRunTools(s *Server, hosts HostsSource, allow *Allowances, approve A
 // req.Command on targets, as run_command does: with sudo -n when
 // req.Sudo, conc at a time, each with its timeout (seconds; 0 for the
 // default).
-func approveAndRun(ctx context.Context, v HostsView, targets []*config.Host, req Request, allow *Allowances, approve Approver,
+func approveAndRun(ctx context.Context, s *Server, v HostsView, targets []*config.Host, req Request, allow *Allowances, approve Approver,
 	run Runner, opts RunOptions, timeoutSec, conc int) ([]RunResult, error) {
 	timeout := opts.DefaultTimeout
 	if timeoutSec > 0 {
@@ -289,7 +289,52 @@ func approveAndRun(ctx context.Context, v HostsView, targets []*config.Host, req
 		}()
 	}
 	wg.Wait()
+	s.record(req, runOutcome(results), stepResults(results))
 	return results, nil
+}
+
+// runOutcome sums up results: "exit 0 on 2, exit 1 on 1", "timed out on 1".
+func runOutcome(results []RunResult) string {
+	count := map[string]int{}
+	var keys []string
+	for _, r := range results {
+		k := "failed"
+		switch {
+		case r.ExitCode != nil:
+			k = fmt.Sprintf("exit %d", *r.ExitCode)
+		case strings.HasPrefix(r.Error, "timed out"):
+			k = "timed out"
+		}
+		if count[k] == 0 {
+			keys = append(keys, k)
+		}
+		count[k]++
+	}
+	sort.Strings(keys)
+	var parts []string
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s on %d", k, count[k]))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func stepResults(results []RunResult) []StepResult {
+	out := make([]StepResult, len(results))
+	for i, r := range results {
+		out[i] = StepResult{Host: r.Host, ExitCode: r.ExitCode, Output: r.Output}
+		if r.Output == "" && r.Error != "" {
+			out[i].Output = r.Error
+		}
+	}
+	return out
+}
+
+// hostIDsNames are the IDs and names of hs.
+func hostIDsNames(hs []*config.Host) (ids, names []string) {
+	for _, h := range hs {
+		ids, names = append(ids, h.ID), append(names, h.Title())
+	}
+	return ids, names
 }
 
 // runTargets are the hosts a run names, each once, in the order named.

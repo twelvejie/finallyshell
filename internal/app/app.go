@@ -256,9 +256,13 @@ type App struct {
 
 	// Sync (sync.go), and how it makes its remote: syncRemote, which
 	// tests replace.
-	sync      syncState
-	mcp       mcpState // the MCP server for coding agents (mcp.go)
-	newRemote func(config.SyncSettings, string) (cloudsync.Remote, error)
+	sync syncState
+	mcp  mcpState // the MCP server for coding agents (mcp.go)
+	// activityRemote, when set, is the activity file's remote for a sync
+	// remote, in place of cloudsync.Beside: for tests.
+	activityRemote func(cloudsync.Remote) cloudsync.Remote
+	agentsTab      agentsUI // the Agents tab (agents_tab.go)
+	newRemote      func(config.SyncSettings, string) (cloudsync.Remote, error)
 
 	// The command bar's history of each host (commandbar_data.go).
 	history cmdHistories
@@ -415,6 +419,7 @@ const (
 	tabProcesses
 	tabNetwork
 	tabCommands
+	tabAgents
 )
 
 // bottomTab is a tab of the bottom panel: its label, and its page.
@@ -440,6 +445,7 @@ func (a *App) bottomTabs() []bottomTab {
 		tabProcesses: {locales.TabProcesses(), a.processPanel},
 		tabNetwork:   {locales.TabNetwork(), a.networkPanel},
 		tabCommands:  {locales.TabCommands(), a.quickPanel},
+		tabAgents:    {locales.TabAgents(), a.agentsPanel},
 	}
 }
 

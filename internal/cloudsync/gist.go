@@ -29,6 +29,17 @@ type Gist struct {
 	Client *http.Client
 	// BaseURL is the GitHub API's URL, "" for "https://api.github.com".
 	BaseURL string
+	// File is the file's name in the gist, "" for FileName. Get finds a
+	// gist by FileName either way: the second file lives in the same
+	// gist as the sync file.
+	File string
+}
+
+func (g *Gist) file() string {
+	if g.File == "" {
+		return FileName
+	}
+	return g.File
 }
 
 // gistDescription is the description of the gists Put creates.
@@ -84,7 +95,7 @@ func (g *Gist) Get(ctx context.Context) ([]byte, Version, error) {
 	if err != nil {
 		return nil, Version{}, err
 	}
-	f := doc.Files[FileName]
+	f := doc.Files[g.file()]
 	if f == nil {
 		return nil, Version{}, ErrNotFound
 	}
@@ -123,7 +134,7 @@ func (g *Gist) Put(ctx context.Context, data []byte, prev *Version) (Version, er
 			return Version{}, ErrConflict
 		case err != nil:
 			return Version{}, err
-		case prev == nil && cur.Files[FileName] != nil:
+		case prev == nil && cur.Files[g.file()] != nil:
 			// The file was made since Get found none.
 			return Version{}, ErrConflict
 		case prev != nil && cur.version().Tag != prev.Tag:
@@ -131,7 +142,7 @@ func (g *Gist) Put(ctx context.Context, data []byte, prev *Version) (Version, er
 		}
 	}
 	doc, err := g.send(ctx, http.MethodPatch, g.base()+"/gists/"+url.PathEscape(g.ID), map[string]any{
-		"files": map[string]any{FileName: map[string]string{"content": string(data)}},
+		"files": map[string]any{g.file(): map[string]string{"content": string(data)}},
 	}, http.StatusOK)
 	if errors.Is(err, ErrNotFound) {
 		return Version{}, ErrConflict
@@ -147,7 +158,7 @@ func (g *Gist) create(ctx context.Context, data []byte) (Version, error) {
 	doc, err := g.send(ctx, http.MethodPost, g.base()+"/gists", map[string]any{
 		"description": gistDescription,
 		"public":      false,
-		"files":       map[string]any{FileName: map[string]string{"content": string(data)}},
+		"files":       map[string]any{g.file(): map[string]string{"content": string(data)}},
 	}, http.StatusCreated)
 	if err != nil {
 		return Version{}, err

@@ -2470,8 +2470,28 @@ not asked. Listing asks nothing.
 | `list_quick_commands` | The Commands tab's quick commands: id, name, group and text. |
 | `run_quick_command` | Runs one (by id or name) on hosts, as `run_command` runs a command, its lines in one `sh -c`. |
 
-Not supported yet: the activity log, which comes in a later version; an
-agent connecting over the network.
+Each approved action, with its outcome, goes in the host's activity log;
+so do what agents report doing by other means with `log_activity`. Steps
+by the same agent with the same `task`, within six hours, are one entry.
+`get_activity` gives an agent a host's entries, newest first (20, up to
+100), so that it sees what earlier agents did, on this computer or another
+that syncs. The **Agents** tab of the bottom panel shows them for the
+session's host: the entries on the left, the chosen one's steps on the
+right, with each command, its outcome and the end of its output (2,000
+characters per host). The log keeps each host's last 100 entries, none
+older than 90 days, in `agent-activity.json`.
+
+With sync on, Options › Sync's "Include coding agents' activity" (on by
+default) syncs the log in a file of its own, `finallyshell-activity.json`,
+beside the sync file (in the same gist, WebDAV folder, or S3 folder),
+encrypted with the sync password in the same way and merged entry by
+entry. The commands' output is not in it: it stays on the computer that
+ran them. Older versions of Finallyshell do not read the file, and keep
+syncing the rest as before. When the activity cannot sync, the page says
+why under the last sync's status, and the hosts and settings have synced
+anyway.
+
+Not supported yet: an agent connecting over the network.
 
 ## Keyboard shortcuts
 

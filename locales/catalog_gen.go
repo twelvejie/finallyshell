@@ -10295,3 +10295,105 @@ func McpApproveRemove() string { return In(i18n.Locale()).McpApproveRemove() }
 func (msgs Messages) McpApproveRemove() string {
 	return Catalog.Format(msgs.locale, "mcpApproveRemove", nil)
 }
+
+// TabAgents says "Agents"
+// in the language the app shows.
+func TabAgents() string { return In(i18n.Locale()).TabAgents() }
+
+// TabAgents says "Agents"
+// in the language of msgs.
+func (msgs Messages) TabAgents() string {
+	return Catalog.Format(msgs.locale, "tabAgents", nil)
+}
+
+// AgentsNone says "No coding agent has done anything on this server through Finallyshell yet."
+// in the language the app shows.
+func AgentsNone() string { return In(i18n.Locale()).AgentsNone() }
+
+// AgentsNone says "No coding agent has done anything on this server through Finallyshell yet."
+// in the language of msgs.
+func (msgs Messages) AgentsNone() string {
+	return Catalog.Format(msgs.locale, "agentsNone", nil)
+}
+
+// AgentsMCPOff says "Coding agents can use your servers once Options › MCP allows them."
+// in the language the app shows.
+func AgentsMCPOff() string { return In(i18n.Locale()).AgentsMCPOff() }
+
+// AgentsMCPOff says "Coding agents can use your servers once Options › MCP allows them."
+// in the language of msgs.
+func (msgs Messages) AgentsMCPOff() string {
+	return Catalog.Format(msgs.locale, "agentsMCPOff", nil)
+}
+
+// AgentsLine says "{client} on {device} · {time} · {count, plural, one {# step} other {# steps}}"
+// in the language the app shows.
+func AgentsLine(client string, device string, time_ string, count int) string {
+	return In(i18n.Locale()).AgentsLine(client, device, time_, count)
+}
+
+// AgentsLine says "{client} on {device} · {time} · {count, plural, one {# step} other {# steps}}"
+// in the language of msgs.
+func (msgs Messages) AgentsLine(client string, device string, time_ string, count int) string {
+	return Catalog.Format(msgs.locale, "agentsLine", map[string]any{"client": client, "device": device, "time": time_, "count": count})
+}
+
+// AgentsHosts says "Servers: {hosts}"
+// in the language the app shows.
+func AgentsHosts(hosts string) string { return In(i18n.Locale()).AgentsHosts(hosts) }
+
+// AgentsHosts says "Servers: {hosts}"
+// in the language of msgs.
+func (msgs Messages) AgentsHosts(hosts string) string {
+	return Catalog.Format(msgs.locale, "agentsHosts", map[string]any{"hosts": hosts})
+}
+
+// AgentsReported says "Reported by the agent"
+// in the language the app shows.
+func AgentsReported() string { return In(i18n.Locale()).AgentsReported() }
+
+// AgentsReported says "Reported by the agent"
+// in the language of msgs.
+func (msgs Messages) AgentsReported() string {
+	return Catalog.Format(msgs.locale, "agentsReported", nil)
+}
+
+// AgentsOutput says "{host}, exit {code}:"
+// in the language the app shows.
+func AgentsOutput(host string, code string) string { return In(i18n.Locale()).AgentsOutput(host, code) }
+
+// AgentsOutput says "{host}, exit {code}:"
+// in the language of msgs.
+func (msgs Messages) AgentsOutput(host string, code string) string {
+	return Catalog.Format(msgs.locale, "agentsOutput", map[string]any{"host": host, "code": code})
+}
+
+// SyncIncludeActivity says "Include coding agents' activity"
+// in the language the app shows.
+func SyncIncludeActivity() string { return In(i18n.Locale()).SyncIncludeActivity() }
+
+// SyncIncludeActivity says "Include coding agents' activity"
+// in the language of msgs.
+func (msgs Messages) SyncIncludeActivity() string {
+	return Catalog.Format(msgs.locale, "syncIncludeActivity", nil)
+}
+
+// SyncIncludeActivityHint says "What agents did on each server, in a file of its own beside the sync file, encrypted the same way. The commands' outp…"
+// in the language the app shows.
+func SyncIncludeActivityHint() string { return In(i18n.Locale()).SyncIncludeActivityHint() }
+
+// SyncIncludeActivityHint says "What agents did on each server, in a file of its own beside the sync file, encrypted the same way. The commands' outp…"
+// in the language of msgs.
+func (msgs Messages) SyncIncludeActivityHint() string {
+	return Catalog.Format(msgs.locale, "syncIncludeActivityHint", nil)
+}
+
+// SyncActivityFailed says "The agents' activity did not sync: {error}"
+// in the language the app shows.
+func SyncActivityFailed(error string) string { return In(i18n.Locale()).SyncActivityFailed(error) }
+
+// SyncActivityFailed says "The agents' activity did not sync: {error}"
+// in the language of msgs.
+func (msgs Messages) SyncActivityFailed(error string) string {
+	return Catalog.Format(msgs.locale, "syncActivityFailed", map[string]any{"error": error})
+}

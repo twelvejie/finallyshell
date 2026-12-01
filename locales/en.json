@@ -1791,5 +1791,55 @@
     }
   },
   "mcpApproveChanges": "Changes",
-  "mcpApproveRemove": "It moves to the deleted connections, where you can restore it."
+  "mcpApproveRemove": "It moves to the deleted connections, where you can restore it.",
+  "tabAgents": "Agents",
+  "agentsNone": "No coding agent has done anything on this server through Finallyshell yet.",
+  "agentsMCPOff": "Coding agents can use your servers once Options › MCP allows them.",
+  "agentsLine": "{client} on {device} · {time} · {count, plural, one {# step} other {# steps}}",
+  "@agentsLine": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentsHosts": "Servers: {hosts}",
+  "@agentsHosts": {
+    "placeholders": {
+      "hosts": {
+        "type": "String"
+      }
+    }
+  },
+  "agentsReported": "Reported by the agent",
+  "agentsOutput": "{host}, exit {code}:",
+  "@agentsOutput": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncIncludeActivity": "Include coding agents' activity",
+  "syncIncludeActivityHint": "What agents did on each server, in a file of its own beside the sync file, encrypted the same way. The commands' output stays on this computer.",
+  "syncActivityFailed": "The agents' activity did not sync: {error}",
+  "@syncActivityFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

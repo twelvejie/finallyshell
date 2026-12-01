@@ -38,6 +38,7 @@ instead.
 | `settings.json` | The options (see below). |
 | `known_hosts` | Host keys you have trusted. |
 | `mcp-allowed.json` | The coding agents allowed to run commands without asking until revoked (Options › MCP), by their MCP client name, with when. This computer's own: not synced. |
+| `agent-activity.json` | What coding agents did on each host (the Agents tab, `get_activity`): the last 100 entries per host, 90 days at most, with the end of each command's output. Synced without the output, in `finallyshell-activity.json` beside the sync file, unless Options › Sync leaves it out. |
 | `agent.sock` | The socket coding agents reach the app on, while Options › MCP allows them (see [MCP](features.md#mcp)). Removed when the app quits. |
 | `background-<time>.<extension>` | The copy of the terminal background image. |
 | `icon-themes/` | File icon themes installed from VSIX files, as `<publisher>.<name>.vsix`. |
@@ -248,6 +249,7 @@ object of `settings.json`, missing while sync has never been set up:
 | `webdavUrl`, `webdavUser` | The WebDAV folder and user. | None. |
 | `s3Endpoint`, `s3Region`, `s3Bucket`, `s3Key`, `s3AccessKeyId` | The S3-compatible bucket, the file's key in it and the access key's ID. | Region `us-east-1`, key `finallyshell-sync.json`. |
 | `passwords` | `true` includes saved passwords. | Not included. |
+| `noActivity` | `true` leaves the coding agents' activity log out of the sync. | Included. |
 | `auto` | `true` syncs automatically. | Off. |
 | `interval` | Minutes between automatic syncs: 5, 15, 30 or 60. | 15 |
 
