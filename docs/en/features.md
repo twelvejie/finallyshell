@@ -78,8 +78,10 @@ are vertical:
   saved connections in their folders (see
   [Connections page](#connections-page)).
 - Top right: the terminal.
-- Bottom right: the Files, Transfers, Tunnels, Processes, Network and
-  Commands tabs, which can also open in a tab of their own (see below).
+- Bottom right: the Files, Transfers, Tunnels, Processes, Network,
+  Commands and Agents tabs, which can also open in a tab of their own (see
+  below). Agents lists what coding agents did on the server (see
+  [MCP](#mcp)).
 
 The bottom panel can collapse to its row of tabs, which stays at the
 bottom, and the terminal takes the rest of the height. The chevron at the
@@ -2400,8 +2402,11 @@ Agents never get a password, a private key or a passphrase: Finallyshell
 signs in with its own saved credentials. Anything that changes something
 or runs a command will ask you first.
 
-The tools agents get, none of which needs your approval as they only
-read and return no secret:
+Agents get 15 tools. Those that only read ask nothing: the host tools
+below, `get_metrics`, `list_tunnels`, `list_quick_commands` and
+`get_activity`, and `log_activity`, which only adds to the log. Every
+other one asks you first (see `run_command` below). The host tools, which
+return no secret:
 
 | Tool | What it does |
 |---|---|
