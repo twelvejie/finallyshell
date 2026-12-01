@@ -149,11 +149,17 @@ Servers whose locale isn't UTF-8 work too: the terminal converts GBK, GB18030, B
   </tr>
 </table>
 
+### Coding agents (MCP)
+
+Let Claude Code, Codex or another coding agent work on your servers through Finallyshell: turn on Options › MCP, and paste the command it shows into the agent. The agent lists your saved hosts, reads their load, and runs commands, edits hosts, starts tunnels or runs your quick commands, each **only after you allow it** in a window that shows what it is about to do: Allow, Allow for 1 Hour, Always Allow or Deny. Finallyshell signs in with its own saved credentials, so the agent never sees a password or a key, and there is no network port: agents reach the app over a socket only your user can open.
+
+Everything agents do is kept per server, grouped by task, in the new Agents tab, and the next agent reads it before it starts, on this computer or, with sync on, another one (without the commands' output, which stays where it ran). Off until you turn it on.
+
 ### And also
 
 - Need a shell on your own computer? The terminal button next to "+" opens a local terminal tab, with the same terminal, command bar and quick commands; Options › Terminal chooses its program (WSL, PowerShell, fish...).
 - Keys in Bitwarden, 1Password or `ssh-agent`? Choose "SSH agent" as a host's authentication and it logs in with the agent's keys, no key file on disk; Options › General sets the agent's address.
-- Running Claude Code, Codex, Gemini CLI or another coding agent? Its logo shows on the session tab while it runs, so tabs to the same server are easy to tell apart.
+- Running Claude Code, Codex, Gemini CLI or another coding agent in a session? Its logo shows on the session tab while it runs, so tabs to the same server are easy to tell apart.
 - English and Simplified Chinese, following the system language or chosen in Options.
 - Light and dark appearance, following the system or chosen in Options.
 - Every shortcut can be changed. Keys the shell needs, such as <kbd>Ctrl</kbd>+<kbd>C</kbd> or <kbd>Ctrl</kbd>+<kbd>R</kbd>, are refused with an explanation.
