@@ -86,6 +86,11 @@ func (a *App) syncPage(c *ui.Context) {
 			a.changeSettings(func() { a.settings.Sync.Passwords = withPw })
 		}
 		widgets.Muted(c, locales.SyncIncludePasswordsHint()).FontSize(12).PaddingStart(18)
+		withActivity := !s.NoActivity
+		if ui.Checkbox(c, &withActivity, locales.SyncIncludeActivity()).Changed() {
+			a.changeSettings(func() { a.settings.Sync.NoActivity = !withActivity })
+		}
+		widgets.Muted(c, locales.SyncIncludeActivityHint()).FontSize(12).PaddingStart(18)
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			auto := s.Auto
 			if ui.Checkbox(c, &auto, locales.SyncAutomatically()).Changed() {
@@ -120,6 +125,10 @@ func (a *App) syncPage(c *ui.Context) {
 			}
 			a.syncStatus(c, ready)
 		})
+		// On a line of its own: the rest of the sync worked.
+		if st := &a.sync; st.activityErr != nil && !st.running && st.err == nil {
+			ui.Text(c, locales.SyncActivityFailed(syncErrorText(st.activityErr))).TextColor(theme.Warning).FontSize(12).Wrap()
+		}
 		if !a.sync.confirmReplace {
 			ui.Row(c).Children(func() {
 				if ui.Button(c, locales.SyncReplaceRemote()).Disabled(!a.syncReady() || a.sync.running).Clicked() {

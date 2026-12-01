@@ -93,6 +93,29 @@ type Server struct {
 	mu        sync.RWMutex
 	tools     map[string]Tool
 	resources map[string]Resource
+
+	// Activity, when set, records each approved action in the hosts'
+	// activity (activity.go). Set it before serving.
+	Activity *ActivityLog
+}
+
+// record adds an approved action to the activity log, if there is one.
+func (s *Server) record(r Request, outcome string, results []StepResult) {
+	if s == nil || s.Activity == nil {
+		return
+	}
+	var ids, names []string
+	for _, h := range r.Hosts {
+		ids, names = append(ids, h.ID), append(names, h.Name)
+	}
+	st := Step{Tool: r.Tool, Summary: r.Action, Outcome: outcome, Results: results}
+	if r.Command != "" {
+		st.Commands = []string{r.Command}
+	}
+	if r.Detail != "" && r.Command == "" {
+		st.Summary += "\n" + r.Detail
+	}
+	s.Activity.Record(r.Client, r.Task, ids, names, st)
 }
 
 // Resource is a resource agents may read.

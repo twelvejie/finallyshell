@@ -23,6 +23,8 @@ type WebDAV struct {
 	Password string
 	// Client is the HTTP client, nil for one with a 60-second timeout.
 	Client *http.Client
+	// File is the file's name in the folder, "" for FileName.
+	File string
 }
 
 // errFolderMissing is a PUT the server refused for want of the folder.
@@ -201,7 +203,11 @@ func (w *WebDAV) fileURL() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return u.JoinPath(FileName).String(), nil
+	name := w.File
+	if name == "" {
+		name = FileName
+	}
+	return u.JoinPath(name).String(), nil
 }
 
 // redactURLError hides the password of a URL in err, for a URL with

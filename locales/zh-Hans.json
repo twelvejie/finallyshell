@@ -1014,5 +1014,15 @@
   "mcpApproveStartTunnel": "{client} 想要在 {name} 上启动隧道",
   "mcpApproveStopTunnel": "{client} 想要在 {name} 上停止隧道",
   "mcpApproveChanges": "修改内容",
-  "mcpApproveRemove": "它会移到已删除的连接里，可以在那里恢复。"
+  "mcpApproveRemove": "它会移到已删除的连接里，可以在那里恢复。",
+  "tabAgents": "智能体",
+  "agentsNone": "还没有编程智能体通过 Finallyshell 在这台服务器上做过操作。",
+  "agentsMCPOff": "在“选项 › MCP”里允许后，编程智能体才能使用你的服务器。",
+  "agentsLine": "{client}，在 {device} 上 · {time} · {count} 步",
+  "agentsHosts": "服务器：{hosts}",
+  "agentsReported": "智能体自行报告",
+  "agentsOutput": "{host}，退出码 {code}：",
+  "syncIncludeActivity": "包括编程智能体的活动记录",
+  "syncIncludeActivityHint": "智能体在每台服务器上做了什么，单独存一个文件，放在同步文件旁边，同样加密。命令的输出只留在这台电脑上。",
+  "syncActivityFailed": "智能体活动记录没有同步：{error}"
 }

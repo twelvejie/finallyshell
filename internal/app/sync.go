@@ -70,6 +70,9 @@ type syncState struct {
 
 	// confirmReplace asks before replacing the remote file.
 	confirmReplace bool
+	// activityErr is why the last sync could not sync the activity log;
+	// the rest of it worked.
+	activityErr error
 	// again: something changed here during the last sync that it did
 	// not carry, as a password saved meanwhile; automatic sync syncs
 	// again at its next check.
@@ -87,6 +90,11 @@ type syncRun struct {
 	secrets  map[string]string
 	// gistID is the gist the sync found or made, "" for another service.
 	gistID string
+	// activity is the activity log's sync, after the sync file's: nil
+	// when it was not synced; activityErr why it failed, which leaves the
+	// rest of the sync as it is.
+	activity    *cloudsync.ActivityResult
+	activityErr error
 }
 
 // syncRemote makes the remote of the settings, with the provider's
@@ -273,6 +281,16 @@ func (a *App) startSync(force bool, now time.Time) {
 	if st.state.Remote == s.Remote() {
 		req.Base, req.BaseSecrets = st.state.Base, st.state.Secrets
 	}
+	var actReq cloudsync.ActivityRequest
+	if !s.NoActivity && !force {
+		actReq = cloudsync.ActivityRequest{
+			Remote: a.besideRemote(remote), Password: st.password,
+			Local: a.activityLog().ForSync(), Device: deviceName(),
+		}
+		if st.state.Remote == s.Remote() {
+			actReq.Base = st.state.ActivityBase
+		}
+	}
 	run := func(secrets map[string]string) {
 		if secrets != nil {
 			req.Local = snapshot.Clone()
@@ -285,6 +303,14 @@ func (a *App) startSync(force bool, now time.Time) {
 			run := syncRun{start: s, snapshot: snapshot, secrets: secrets}
 			if g, ok := remote.(*cloudsync.Gist); ok {
 				run.gistID = g.ID
+			}
+			// The activity log, in its file beside the sync file: in the
+			// gist just found or made. Its failure is its own.
+			if err == nil && actReq.Remote != nil {
+				if g, ok := actReq.Remote.(*cloudsync.Gist); ok {
+					g.ID = run.gistID
+				}
+				run.activity, run.activityErr = cloudsync.SyncActivity(ctx, actReq)
 			}
 			a.post(func() { a.syncDone(res, err, run) })
 		}()
@@ -360,9 +386,20 @@ func (a *App) syncDone(res *cloudsync.Result, err error, run syncRun) {
 		a.applySyncedSecrets(run.secrets, res.Merged.Secrets)
 	}
 	st.err, st.done = nil, res
+	actBase := st.state.ActivityBase
+	if st.state.Remote != s.Remote() {
+		actBase = nil
+	}
+	st.activityErr = run.activityErr
+	if r := run.activity; r != nil {
+		if r.Changed {
+			a.activityLog().ApplySync(r.Entries)
+		}
+		actBase = r.Envelope
+	}
 	st.state = config.SyncState{
 		Remote: s.Remote(), Base: res.Envelope, At: time.Now(), Device: res.RemoteDevice,
-		Secrets: run.secrets != nil,
+		Secrets: run.secrets != nil, ActivityBase: actBase,
 	}
 	if res.Uploaded {
 		st.state.Device = deviceName()
@@ -551,4 +588,17 @@ func syncErrorText(err error) string {
 		return locales.SyncErrTimeout()
 	}
 	return locales.SyncErrOther(err.Error())
+}
+
+// besideRemote is the activity file's remote, beside remote's sync
+// file; nil when there is none, as for a service this does not know.
+// Tests replace App.activityRemote.
+func (a *App) besideRemote(remote cloudsync.Remote) cloudsync.Remote {
+	if a.activityRemote != nil {
+		return a.activityRemote(remote)
+	}
+	if b := cloudsync.Beside(remote, cloudsync.ActivityFileName); b != nil {
+		return b
+	}
+	return nil
 }

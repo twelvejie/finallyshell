@@ -31,6 +31,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `settings.json` | 选项（见下面）。 |
 | `known_hosts` | 信任过的主机指纹。 |
 | `mcp-allowed.json` | 无需询问、直到撤销都可以运行命令的编程智能体（“选项 › MCP”），按 MCP 客户端名称记录，以及允许的时间。这台电脑自己的，不同步。 |
+| `agent-activity.json` | 编程智能体在每台主机上做过的事（“智能体”页、`get_activity`）：每台主机最近 100 条，最多 90 天，带每条命令输出的末尾。除非“选项 › 同步”关掉，否则会不带输出地同步到同步文件旁边的 `finallyshell-activity.json`。 |
 | `agent.sock` | “选项 › MCP”允许智能体时，智能体连接应用用的套接字（见 [MCP](features.md#mcp)）。应用退出时删除。 |
 | `background-<时间>.<扩展名>` | 终端背景图片的副本。 |
 | `icon-themes/` | 从 VSIX 文件安装的文件图标主题，存成 `<发布者>.<名称>.vsix`。 |
@@ -200,6 +201,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `webdavUrl`、`webdavUser` | WebDAV 文件夹和用户。 | 无。 |
 | `s3Endpoint`、`s3Region`、`s3Bucket`、`s3Key`、`s3AccessKeyId` | S3 兼容的存储桶、文件在其中的键和访问密钥 ID。 | 区域 `us-east-1`，键 `finallyshell-sync.json`。 |
 | `passwords` | `true` 时包括已保存的密码。 | 不包括。 |
+| `noActivity` | `true` 同步时不包括编程智能体的活动记录。 | 包括。 |
 | `auto` | `true` 时自动同步。 | 关闭。 |
 | `interval` | 自动同步的间隔分钟数：5、15、30 或 60。 | 15 |
 
