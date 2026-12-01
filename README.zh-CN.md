@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TooonyChen/finallyshell/releases/latest"><img src="https://img.shields.io/github/v/release/TooonyChen/finallyshell?label=release" alt="最新版本"></a>
-  <a href="https://github.com/TooonyChen/finallyshell/actions/workflows/ci.yml"><img src="https://github.com/TooonyChen/finallyshell/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/twelvejie/finallyshell/releases/latest"><img src="https://img.shields.io/github/v/release/twelvejie/finallyshell?label=release" alt="最新版本"></a>
+  <a href="https://github.com/twelvejie/finallyshell/actions/workflows/ci.yml"><img src="https://github.com/twelvejie/finallyshell/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS、Windows、Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue" alt="许可证"></a>
   <br>
@@ -32,11 +32,13 @@
 它是用 Go 和 [MyGo](https://github.com/egoist/mygo) 界面库写的原生程序，不需要装 Java。终端用的是 [Ghostty](https://ghostty.org) 的终端引擎 libghostty-vt。密码存在系统的钥匙串里，不写进文件。
 
 > [!IMPORTANT]
-> 本项目的官方渠道只有本仓库和它的网站 [tooonychen.github.io/finallyshell](https://tooonychen.github.io/finallyshell/zh-CN/)，这里的 [Releases](https://github.com/TooonyChen/finallyshell/releases) 是唯一的官方下载来源。其他以 Finallyshell 名义提供下载的网站都与本项目无关。
+> 这是 Tony Chen 的 [Finallyshell](https://github.com/TooonyChen/finallyshell) 的分支，发布在 [twelvejie/finallyshell](https://github.com/twelvejie/finallyshell)。它加了[给编程智能体用的 MCP 服务器](#编程智能体mcp)，原项目不打算做这个功能；其余部分跟随原项目。这个分支的版本在本仓库的 [Releases](https://github.com/twelvejie/finallyshell/releases) 发布，也从这里更新，用这个分支自己的密钥签名，不是官方的 Finallyshell。官方版本在 [github.com/TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 和 [tooonychen.github.io/finallyshell](https://tooonychen.github.io/finallyshell/zh-CN/)。
+>
+> 这个版本的应用标识和官方版相同：用的是同一份设置、连接和保存的密码，两者不能同时安装。装上官方版会替换掉它，之后官方版的更新也会替换掉这个分支的版本。
 
 ## 安装
 
-在 [Releases](https://github.com/TooonyChen/finallyshell/releases/latest) 下载最新版本：
+在 [Releases](https://github.com/twelvejie/finallyshell/releases/latest) 下载最新版本：
 
 | 系统 | 文件 |
 |---|---|
@@ -48,7 +50,7 @@
 | Debian、Ubuntu（ARM64） | `finallyshell_<版本>_arm64.deb` |
 | 其他 Linux（ARM64） | `finallyshell-<版本>-linux-arm64.tar.gz`，运行 `sh install.sh` 装到 `~/.local` |
 
-想在发布之前试用 main 上的改动：每次合并都会在 [Releases](https://github.com/TooonyChen/finallyshell/releases) 页面发布一个预览版，标为 Pre-release。已安装的应用不会更新到预览版，需要手动下载。
+想在发布之前试用 main 上的改动：每次合并都会在 [Releases](https://github.com/twelvejie/finallyshell/releases) 页面发布一个预览版，标为 Pre-release。已安装的应用不会更新到预览版，需要手动下载。
 
 macOS 版还没有经过 Apple 公证，第一次打开会被拦下。拖进“应用程序”后运行：
 
@@ -215,7 +217,7 @@ locale 不是 UTF-8 的服务器也能用：终端可以转换 GBK、GB18030、B
 需要 Go 1.27.4 或更新的版本。
 
 ```bash
-git clone https://github.com/TooonyChen/finallyshell.git
+git clone https://github.com/twelvejie/finallyshell.git
 ```
 
 ```bash

@@ -381,8 +381,8 @@ the key they must be signed with.
 
 ```json
 "updates": {
-  "publicKey": "fwcqse2POLiSdWytl0BHeURrztxcDObwmos+4IlTqHQ=",
-  "github": "TooonyChen/finallyshell"
+  "publicKey": "bzulz1VGPExGmSlbxgiwEMnQBo89qFOQJTzu/1NsI0g=",
+  "github": "twelvejie/finallyshell"
 }
 ```
 
