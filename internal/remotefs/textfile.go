@@ -70,8 +70,7 @@ func ReadText(ctx context.Context, c FS, p string, progress Progress) ([]byte, f
 		return nil, fi, ErrBinary
 	}
 	buf.Write(head[:n])
-	var done int64
-	cnt := &counter{ctx: ctx, done: &done, progress: progress}
+	cnt := &counter{ctx: ctx, progress: progress}
 	if err := cnt.add(n); err != nil {
 		return nil, fi, err
 	}

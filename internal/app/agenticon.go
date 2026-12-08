@@ -83,7 +83,7 @@ func (a *App) shownAgent(s *Session) *monitor.Agent {
 // now; turned off, the logos go, and so do the reads.
 func (a *App) applyAgentIcons() {
 	on := !a.settings.NoAgentIcons
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		for _, p := range s.panes.panes() {
 			w := p.shell.agents
 			if w == nil || w.on.Load() == on {

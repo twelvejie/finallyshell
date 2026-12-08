@@ -93,10 +93,11 @@ var (
 		"shortcuts", "optionAsAlt",
 		"termBackspace", "termDelete", "termEncoding",
 		"termFontFamily", "termFontSize", "termLineHeight", "termFontWeight", "termNoLigatures", "termTheme",
+		"termFollowAppearance", "termLightTheme", "termDarkTheme",
 		"termBackgroundFit", "termBackgroundOpacity",
 		"keepManagerOpen",
 		"fileIconTheme", // only the themes every copy has: see portable
-		"noFollowTerminalDir", "noAgentIcons",
+		"filePathBreadcrumbs", "noFollowTerminalDir", "noAgentIcons",
 		"noCommandBar", "noCommandBarPaths", "noCommandBarHistory", "noCommandBarCommands", "noServerHistory",
 	}
 	localSettings = []string{
@@ -105,6 +106,7 @@ var (
 		"monitorHidden", // what this device's monitor shows, as the pane sizes
 		"bottomPanelHidden", "bottomPanelSide", "rightPanelWidth",
 		"monitorSide", "rightMonitorPercent",
+		"monitorSlot", "sessionListSlot", "bottomPanelSlot",
 		// The command editor's layout and options, with its text in a
 		// file of this device's own.
 		"commandEditorShown", "commandEditorWidth", "commandEditorPercent",
@@ -113,7 +115,7 @@ var (
 		"localShell",     // a program of this device's, whose path differs on others
 		"sshAgent",       // this device's agent, a socket or pipe of its own
 		"downloadDir", "askDownloadDir",
-		"sftpQuickDelete", "noConfirmSftpQuickDelete",
+		"sftpQuickDelete", "noConfirmSftpQuickDelete", "sftpMenuOrder", "sftpMenuHidden",
 		"sync",
 		// Agreeing to download the location data, or to send the
 		// server's peers to an online service, is each device's own:

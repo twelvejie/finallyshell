@@ -16,6 +16,10 @@ type fakeWindows struct {
 	windows map[WindowKind]*fakeWindow
 	focused []WindowKind // FocusWindow's calls
 	redraws int
+	// bounds and order are where a test put windows on the screen, and
+	// their order front first (place).
+	bounds map[WindowKind]fakeBounds
+	order  []WindowKind
 }
 
 // fakeWindow is a secondary window the app opened.
@@ -60,14 +64,15 @@ func (p *fakeWindows) userClose(kind WindowKind) bool {
 }
 
 // CloseWindow closes the window and its children, children first, as
-// MyGo does.
+// MyGo does: not the top-level windows opened over it, which it does not
+// own.
 func (p *fakeWindows) CloseWindow(kind WindowKind) {
 	w := p.windows[kind]
 	if w == nil {
 		return
 	}
 	for k, c := range p.windows {
-		if c.spec.Parent == kind {
+		if c.spec.Parent == kind && !c.spec.TopLevel {
 			p.CloseWindow(k)
 		}
 	}
@@ -76,6 +81,33 @@ func (p *fakeWindows) CloseWindow(kind WindowKind) {
 }
 
 func (p *fakeWindows) Redraw() { p.redraws++ }
+
+// fakeBounds is where a test put a window on the screen: the whole
+// window and its content.
+type fakeBounds struct{ frame, content ui.Rect }
+
+// WindowBounds tells where place put the window of kind; nothing for a
+// window not placed, as on Wayland.
+func (p *fakeWindows) WindowBounds(kind WindowKind) (frame, content ui.Rect, ok bool) {
+	b, ok := p.bounds[kind]
+	if !ok || kind != WindowMain && p.windows[kind] == nil {
+		return ui.Rect{}, ui.Rect{}, false
+	}
+	return b.frame, b.content, true
+}
+
+// WindowOrder is the windows a test placed, the one placed last first.
+func (p *fakeWindows) WindowOrder() []WindowKind { return slices.Clone(p.order) }
+
+// place puts the window of kind on the screen with its content at r, below
+// a title bar 28 DIPs high, in front of the windows placed before.
+func (p *fakeWindows) place(kind WindowKind, r ui.Rect) {
+	if p.bounds == nil {
+		p.bounds = map[WindowKind]fakeBounds{}
+	}
+	p.bounds[kind] = fakeBounds{frame: ui.Rect{X: r.X, Y: r.Y - 28, W: r.W, H: r.H + 28}, content: r}
+	p.order = slices.Insert(slices.DeleteFunc(p.order, func(k WindowKind) bool { return k == kind }), 0, kind)
+}
 
 func (p *fakeWindows) setLocale(tag string) {
 	for _, w := range p.windows {
@@ -128,7 +160,7 @@ func TestWindowOpensOncePerKind(t *testing.T) {
 }
 
 // windowSpecs are the windows the app opens: a new kind goes here too.
-var windowSpecs = []WindowSpec{optionsWindow, editorSpec(true), managerSpec}
+var windowSpecs = []WindowSpec{optionsWindow, editorSpec(true), managerSpec, keysSpec, keyDialogSpec(false)}
 
 func TestWindowSpecsFitTheirLeastSize(t *testing.T) {
 	kinds := map[WindowKind]bool{}

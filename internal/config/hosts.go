@@ -109,8 +109,25 @@ type Host struct {
 	// server's, so they sync with the host.
 	MonitorIfaces []string `json:"monitorIfaces,omitempty"`
 
+	// KeyID is the key of the key manager a host that logs in with a key
+	// uses (keys.json), in place of KeyPath: "" for a key file.
+	// KeyFingerprint is that key's SHA256 fingerprint, by which a device
+	// where the key has another ID, as one the host was synced to, finds
+	// it (KeyRing.Resolve). A version without them keeps them, as keys it
+	// does not know.
+	KeyID          string `json:"keyId,omitempty"`
+	KeyFingerprint string `json:"keyFingerprint,omitempty"`
+
+	// LoginCommandID refers to a saved quick command to send to the first
+	// interactive shell on login. It can refer to a command on another machine.
+	LoginCommandID string `json:"loginCommandId,omitempty"`
+
 	extra extras
 }
+
+// UsesManagedKey says whether h logs in with a key of the key manager,
+// rather than a key file.
+func (h *Host) UsesManagedKey() bool { return h.Auth == AuthKey && h.KeyID != "" }
 
 // DefaultTermType is the terminal type of a host that names none: what
 // the terminal is, Ghostty's VT core with 256 colors and more.

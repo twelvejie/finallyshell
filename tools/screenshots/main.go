@@ -58,7 +58,7 @@ var shots = []shot{
 	// The editor's title is its file's host and path.
 	{from: "editor-%s", to: "file-editor", title: func() string { return "web-1:/srv/app/deploy.sh" }},
 	{from: "options-file-icons-%s", to: "file-icon-themes", title: locales.Options},
-	{from: "options-colors-%s", to: "terminal-colors", title: locales.Options},
+	{from: "options-colors-follow-%s", to: "terminal-colors", title: locales.Options},
 	{from: "options-background-%s", to: "terminal-background", title: locales.Options},
 	{from: "shortcuts-%s", to: "shortcuts", title: locales.Options},
 }
@@ -66,7 +66,7 @@ var shots = []shot{
 // Some tests spell Chinese "zh" in their frames' names.
 var shortZh = map[string]bool{
 	"manager-%s": true, "import-%s": true, "options-file-icons-%s": true,
-	"options-colors-%s": true, "options-background-%s": true, "shortcuts-%s": true,
+	"options-colors-follow-%s": true, "options-background-%s": true, "shortcuts-%s": true,
 }
 
 const (

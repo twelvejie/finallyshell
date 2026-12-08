@@ -132,8 +132,8 @@ func (a *App) switchLeftPanel() {
 }
 
 // leftPanelHeader is the switch between the pages, and the buttons: the
-// options, then a local terminal and a new tab, or a new connection on
-// the Connections page.
+// options, then the connection manager and a new tab, or a new connection
+// on the Connections page.
 func (a *App) leftPanelHeader(c *ui.Context) {
 	ui.Row(c).Padding(6, 6, 6, 8).Gap(2).AlignItems(ui.Center).Children(func() {
 		page := a.left.page
@@ -151,8 +151,8 @@ func (a *App) leftPanelHeader(c *ui.Context) {
 			}
 			return
 		}
-		if headerButton(c, "square-terminal", locales.LocalTerminal()).Clicked() {
-			a.openLocal(nil)
+		if headerButton(c, "server", locales.ConnectionManager()).Clicked() {
+			a.showManager(false) // alone, as the start page's button opens it
 		}
 		if headerButton(c, "plus", locales.NewTab()).Clicked() {
 			a.NewTab()
@@ -330,7 +330,7 @@ func hostTooltip(h *config.Host) string {
 // sessions' dots in the session list, of one connected, else of one
 // connecting. ok is false when none is.
 func (a *App) sessionDot(h *config.Host) (color ui.Color, ok bool) {
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if s.Host == nil || s.Host.ID != h.ID { // a new tab, a local terminal
 			continue
 		}

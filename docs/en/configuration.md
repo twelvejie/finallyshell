@@ -20,6 +20,7 @@ behind each setting.
 - [commandeditor.txt](#commandeditortxt)
 - [updater.json](#updaterjson)
 - [Updates in mygo.json](#updates-in-mygojson)
+- [Keys of the key manager](#keys-of-the-key-manager)
 - [Where passwords are stored](#where-passwords-are-stored)
 
 ## Config directory
@@ -36,6 +37,7 @@ instead.
 | `hosts.v1.json` | The original file, kept when a version 1 `hosts.json` is migrated. |
 | `hosts.json.broken-<date-time>` | A copy of a `hosts.json` that could not be read. |
 | `settings.json` | The options (see below). |
+| `keys.json` | The key manager's keys: names, types, fingerprints, no key material (see [Keys of the key manager](#keys-of-the-key-manager)). Not synced. |
 | `known_hosts` | Host keys you have trusted. |
 | `mcp-allowed.json` | The coding agents allowed to run commands without asking until revoked (Options › MCP), by their MCP client name, with when. This computer's own: not synced. |
 | `agent-activity.json` | What coding agents did on each host (the Agents tab, `get_activity`): the last 100 entries per host, 90 days at most, with the end of each command's output. Synced without the output, in `finallyshell-activity.json` beside the sync file, unless Options › Sync leaves it out. |
@@ -73,6 +75,7 @@ version 2.
     "auth": "key", "keyPath": "~/.ssh/id_ed25519",
     "folder": "f2", "notes": "notes", "noMonitor": true,
     "termType": "vt220", "backspace": "ctrl-h", "noRememberPassword": true,
+    "loginCommandId": "c1",
     "monitorIfaces": ["eth0", "wg0"],
     "proxy": {"kind": "jump", "jumpHost": "h2"},
     "tunnels": [
@@ -118,7 +121,9 @@ credential store (see [Where passwords are stored](#where-passwords-are-stored))
 ### Folders, deleted hosts and other fields
 
 - `auth` is how the host logs in: `password`, `key` (with the private key
-  file in `keyPath`) or `agent`, the keys of the SSH agent at `sshAgent`
+  file in `keyPath`, or a key of the key manager in `keyId` and
+  `keyFingerprint`, see [Keys of the key manager](#keys-of-the-key-manager))
+  or `agent`, the keys of the SSH agent at `sshAgent`
   in [settings.json](#settingsjson), with no password or passphrase
   stored. Versions before SSH agent support read `agent` as `password`:
   a host synced to such a version asks for a password there, and saving it
@@ -142,6 +147,7 @@ Fields with empty values are not written. Missing fields mean:
 | `backspace` | The global setting (`termBackspace`). | `del`: Backspace sends `^?`; `ctrl-h`: it sends `^H`. |
 | `delete` | The global setting (`termDelete`). | `vt220`: Delete sends `ESC [3~`; `del`: `^?`; `ctrl-h`: `^H`. |
 | `encoding` | The global setting (`termEncoding`). | `utf-8`, `gbk`, `gb18030`, `big5`, `shift_jis`, `euc-jp`, `euc-kr`, `iso-8859-1` or `windows-1252`; unknown values mean UTF-8. |
+| `loginCommandId` | No login command is sent. | ID of a saved [quick command](#quickcommandsjson). If the command is missing locally, the host keeps the ID and sends nothing. |
 | `noRememberPassword` | Passwords are remembered. | `true`: "Remember password" was turned off. |
 
 ### Safety
@@ -188,14 +194,20 @@ default.
 | `termLineHeight` | Line height as a multiple of the font's, 0.8 to 2. | 1 |
 | `termFontWeight` | Font weight: 300, 400, 500, 600 or 700. | 400 |
 | `termNoLigatures` | `true` turns ligatures off. | Ligatures on. |
-| `termTheme` | Ghostty color scheme name. | Tomorrow Night |
+| `termTheme` | Ghostty color scheme name when following appearance is off. | Tomorrow Night |
+| `termFollowAppearance` | `true` switches terminal colors with the window's light or dark appearance. | Off. |
+| `termLightTheme` | Ghostty scheme for light windows when following appearance is on. | Tomorrow |
+| `termDarkTheme` | Ghostty scheme for dark windows when following appearance is on. | Tomorrow Night |
 | `termBackground` | File name of the background image copy. | No image. |
 | `termBackgroundFit` | `contain` or `tile`. | Cover. |
 | `termBackgroundOpacity` | Image opacity in percent, 5 to 100. | 30 |
 | `keepManagerOpen` | `true` keeps the connection manager open after connecting. | It closes. |
 | `fileIconTheme` | `minimal`, `bundled:seti`, or `<publisher>.<name>/<theme ID>`. | Material Icon Theme |
+| `sftpMenuOrder` | Order of action IDs and `-` separators in the SFTP file list and folder tree context menus. | built-in order |
+| `sftpMenuHidden` | Action IDs hidden from both SFTP context menus. | none |
 | `sftpQuickDelete` | Show Fast Delete (rm) in the file panel's context menus. Stays on this device. | off |
 | `noConfirmSftpQuickDelete` | Start Fast Delete immediately when choosing its menu item. Stays on this device. | off (ask first) |
+| `filePathBreadcrumbs` | `true` shows breadcrumb navigation in the file panel's path bar. | Path input. |
 | `noFollowTerminalDir` | `true` keeps the file panel where it is when the shell's folder changes. | It follows. |
 | `noAgentIcons` | `true` hides the logo of the coding agent running in a session tab, and stops reading the program in the shell's foreground for it. | Shown. |
 | `noCommandBar` | `true` hides the command bar under the terminal, and all it does. | Shown. |
@@ -207,16 +219,17 @@ default.
 | `geoLocationsV6` | The same for the IPv6 data. | Asked the first time an IPv6 peer shows. |
 | `geoOnline` | `true` looks up online (ip-api.com) the addresses the data has no city or ISP for. | Off. |
 | `mcp` | `true` lets coding agents use the saved connections through the app's MCP server (Options › MCP). This computer's own: not synced. | Off. |
-| `sidebarWidth`, `treeWidth` | Widths of the sidebar and the file panel's folder tree, as last dragged. | The app's defaults. |
-| `monitorPercent`, `terminalPercent` | The server monitor's share of the sidebar and the terminal's share of the main area, in percent. | The app's defaults. |
+| `sidebarWidth`, `treeWidth` | Widths of the left column and the file panel's folder tree, as last dragged. | The app's defaults. |
+| `monitorPercent`, `terminalPercent` | The share of the left column's height its top place takes (the server monitor's, by default), and the terminal's share above the place under it, in percent. | The app's defaults. |
 | `monitorHidden` | The parts of the server monitor hidden from its context menu, for every host: any of `uptime`, `cpu`, `processes`, `network`, `latency`, `disks`, such as `["processes", "disks"]`. A part added in a later version shows until hidden. | Every part shows. |
 | `procListPercent`, `procFieldsPercent` | In the Processes tab, the process list's share above the details, and the details' fields' share beside the environment variables, in percent. | The app's defaults. |
 | `netListPercent` | In the Network tab, the table's share above the connections and trace tabs, in percent. | The app's defaults. |
 | `bottomPanelHidden` | `true` collapses the bottom panel under the terminal to its row of tabs, or, on the right, hides its column. | Open. |
-| `bottomPanelSide` | `right` puts the bottom panel in a column on the terminal's right. | `""`, under the terminal. |
-| `rightPanelWidth` | Width of the column on the terminal's right, in DIPs, as last dragged. | The app's default (460). |
-| `monitorSide` | `right` puts the server monitor at the top of the column on the terminal's right; the session list then fills the left column. | `""`, at the top left. |
-| `rightMonitorPercent` | The server monitor's share of the right column's height, above the bottom panel, when both are there, in percent. | The app's default (45). |
+| `monitorSlot`, `sessionListSlot`, `bottomPanelSlot` | Where the server monitor, the session list and the bottom panel are (the Layout page of the options): `leftTop`, `leftBottom`, `rightTop`, `rightBottom` or `underTerminal`. The monitor and the session list take any but `underTerminal`; the panel takes `underTerminal`, `rightTop` or `rightBottom`. Two blocks in one place, a block in a place it may not take, or one of the three missing, reads as the default. | The monitor `leftTop`, the session list `leftBottom`, the panel `underTerminal`; a file without the three reads `bottomPanelSide` and `monitorSide` instead. |
+| `bottomPanelSide` | Replaced by `bottomPanelSlot`, read only from a file without the slots: `right` puts the bottom panel at the bottom of the right column. Still written beside the slots (`right` while the panel is in the right column), for older versions of the app. | `""`, under the terminal. |
+| `rightPanelWidth` | Width of the column on the terminal's right, in DIPs, as last dragged, whichever blocks are in it: at least 410 while the panel is there, 180 otherwise. | The app's default (460). |
+| `monitorSide` | Replaced by `monitorSlot`, read only from a file without the slots: `right` puts the server monitor at the top of the right column. Still written beside the slots (`right` while the monitor is in the right column), for older versions of the app, which show the session list in the left column wherever it is. | `""`, at the top left. |
+| `rightMonitorPercent` | The share of the right column's height its top place takes, when both its places are taken, in percent. | The app's default (45). |
 | `commandEditorShown` | `true` shows the command editor in the Commands tab. | Hidden. |
 | `commandEditorWidth` | The command editor's width beside the command buttons, in DIPs, as last dragged. | The app's default (460). |
 | `commandEditorPercent` | The command buttons' share of the Commands tab's height above the command editor, where the tab is too narrow to have it beside them, in percent. | The app's default (40). |
@@ -261,10 +274,12 @@ Each settings key is either synced or kept on each computer; the lists are
 local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `procListPercent`, `procFieldsPercent`, `netListPercent`,
 `monitorHidden`, `bottomPanelHidden`, `bottomPanelSide`, `rightPanelWidth`,
-`monitorSide`, `rightMonitorPercent`, `commandEditorShown`,
+`monitorSide`, `rightMonitorPercent`, `monitorSlot`, `sessionListSlot`,
+`bottomPanelSlot`, `commandEditorShown`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,
 `commandEditorClear`, `termBackground`, `localShell`, `sshAgent`, `downloadDir`,
-`askDownloadDir`, `sftpQuickDelete`, `noConfirmSftpQuickDelete`, `sync`,
+`askDownloadDir`, `sftpQuickDelete`, `noConfirmSftpQuickDelete`,
+`sftpMenuOrder`, `sftpMenuHidden`, `sync`,
 `geoLocations`, `geoLocationsV6`, `geoOnline`, `mcp`, `leftPanelPage` and
 `connectionTreeExpanded` (the left panel's page and the folders open are
 where this computer's window was left, as the pane sizes are), and a
@@ -393,6 +408,55 @@ the key they must be signed with.
 - `github` is the repository whose latest release the app reads the
   update manifests from.
 
+## Keys of the key manager
+
+The keys of the [key manager](features.md#key-manager) are in two places,
+both on this computer only: neither is in `hosts.json` or in the sync
+payload, and "Include saved passwords" does not include them.
+
+`keys.json`, in the config directory, lists them, with nothing secret:
+
+```json
+{
+  "version": 1,
+  "keys": [{
+    "id": "k5f0c2a9e41b7d388", "name": "prod-deploy", "type": "ED25519", "bits": 256,
+    "fingerprint": "SHA256:q3VfZt…", "encrypted": true, "createdAt": "2026-12-01T09:00:00+08:00"
+  }]
+}
+```
+
+`id` is random, `type` is `RSA`, `ECDSA`, `ED25519` or `DSA`, `bits` the
+length (missing when not known), `fingerprint` the SHA256 fingerprint of
+the public key, and `encrypted` says the key has a passphrase.
+
+The key file's content and its passphrase are in the credential store
+(see [Where passwords are stored](#where-passwords-are-stored)). MyGo
+keeps at most 2,560 bytes in an entry on every system (`mygo.MaxSecretSize`,
+what Windows' Credential Manager allows; the Keychain and the Secret
+Service take more, but MyGo refuses more everywhere), less than an RSA
+4096 key in PEM, so a key is split over several entries:
+
+- `sshkey/<key ID>/<generation>/<n>`, n from 0: the parts, at most 2,048
+  bytes each, of `{"key": <the file, base64>, "passphrase": "…"}`;
+- `sshkey/<key ID>`: written last, `v1 <generation> <parts> <SHA-256 of
+  the whole, hex>`.
+
+A key is used only when its last entry is there and every part matches
+its checksum: a write that stopped half way is never used, and the app
+deletes the parts it wrote. Replacing a key's content (Edit) writes the
+parts of a new generation, then the last entry, then deletes the old
+parts, so a failure keeps the old key. Deleting deletes the last entry
+first, then the parts. An RSA 4096 key takes three parts.
+
+A host that uses a key has `keyId`, the key's `id`, and
+`keyFingerprint`, its fingerprint, in `hosts.json`, and no `keyPath`. On
+another computer, as after a sync, the key has another ID: the host then
+uses the key with the same fingerprint, and says the key is missing
+until there is one. Versions without the key manager keep both fields,
+as they keep every field they do not know, and see such a host as a key
+host without a key file.
+
 ## Where passwords are stored
 
 Passwords and private key passphrases are stored with MyGo's
@@ -405,6 +469,8 @@ same entries, as they share `hosts.json`. The keys are:
 - `host/<host ID>/passphrase`: the private key passphrase;
 - `host/<host ID>/proxy-password`: the password of this host's SOCKS5 or
   HTTP proxy;
+- `sshkey/<key ID>` and `sshkey/<key ID>/…`: a key of the key manager
+  with its passphrase (see [Keys of the key manager](#keys-of-the-key-manager));
 - `sync/password`: the sync password (see [Sync](features.md#sync));
 - `sync/<service>/credential`: the token, password or secret access key of
   the sync service (`gist`, `webdav` or `s3`).

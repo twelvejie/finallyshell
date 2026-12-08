@@ -17,7 +17,8 @@ const (
 	WindowOptions WindowKind = "options"
 )
 
-// WindowMain is the main window, as a Parent and for FocusWindow.
+// WindowMain is the first main window, as a Parent and for FocusWindow;
+// the others have a kind each (mainKind).
 const WindowMain WindowKind = ""
 
 // WindowSpec says how a secondary window opens.
@@ -33,8 +34,8 @@ type WindowSpec struct {
 	Width, Height       int
 	MinWidth, MinHeight int
 	// Parent is the window this one belongs to: it stays above it and
-	// closes with it. "" is the main window, as is a kind that is not
-	// open.
+	// closes with it. "" is the main window in use, the one that asked
+	// (openWindow), and a kind that is not open the first main window.
 	Parent WindowKind
 	// Modal blocks the parent until this window closes. On macOS the
 	// window is then a sheet of its parent, which has no title bar: the
@@ -50,6 +51,21 @@ type WindowSpec struct {
 	// centered over. It does not close with the main window either:
 	// closeWindows closes it.
 	TopLevel bool
+	// Main makes the window a main window after the first (mainwin.go):
+	// it hides to the tray with the first, and shows again with it.
+	Main bool
+	// Cascade opens the window offset down and right from Parent's corner,
+	// as a new browser window opens, rather than centered over it.
+	Cascade bool
+	// At, when set, opens the window with its content's top-left corner
+	// at this point of the screen, in DIPs, as a session row let go
+	// there opens one (sessiondrag.go), rather than as Cascade says: the
+	// platform keeps it on the display's work area. Wayland places the
+	// window itself.
+	At *ui.Point
+	// LeftFullScreen, when set, is called as the window leaves the
+	// system's full screen by the system's means (fullscreen.go).
+	LeftFullScreen func()
 	// CloseRequested, when set, is asked as the user closes the window
 	// with the system's close button: false keeps it open, as when the
 	// window asks first. Closing it from the app does not ask.
@@ -89,6 +105,9 @@ func (a *App) openWindow(spec WindowSpec, view func(c *ui.Context)) {
 		a.plat.FocusWindow(spec.Kind)
 		return
 	}
+	if spec.Parent == "" {
+		spec.Parent = a.kind // over the main window that asked
+	}
 	if spec.Parent != "" && !a.windows[spec.Parent] {
 		spec.Parent = ""
 	}
@@ -123,17 +142,29 @@ func (a *App) closeWindow(kind WindowKind) {
 	}
 }
 
+// here is the window whose view is being built, for what it opens over
+// it, as a file chooser or a question: a panel window, else the main
+// window in use.
+func (a *App) here() WindowKind {
+	if a.drawing != nil {
+		return panelKind(a.drawing)
+	}
+	return a.kind
+}
+
 // windowOpen tells whether the window of kind is open.
 func (a *App) windowOpen(kind WindowKind) bool { return a.windows[kind] }
 
 // closeWindows closes every secondary window, as the main one hides to
 // the tray, but the file editor's while it has changes to save, unless
-// the app quits. A parent takes its children with it, so the order does
-// not matter; a top-level window has no parent, and closes only here.
+// the app quits, and the other main windows, which hide with the first
+// (closeMainWindows closes them). A parent takes its children with it, so
+// the order does not matter; a top-level window has no parent, and closes
+// only here.
 func (a *App) closeWindows() {
 	kinds := make([]WindowKind, 0, len(a.windows))
 	for k := range a.windows {
-		if k == WindowFileEditor && !a.quitApproved && !a.fe.discard && a.unsavedFiles() > 0 {
+		if k == WindowFileEditor && !a.quitApproved && !a.fe.discard && a.unsavedFiles() > 0 || isMainKind(k) {
 			continue
 		}
 		kinds = append(kinds, k)

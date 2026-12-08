@@ -223,7 +223,7 @@ func (a *App) mcpRun(ctx context.Context, h *config.Host, command string) agent.
 	}
 	ch := make(chan prep, 1)
 	a.post(func() {
-		for _, s := range a.sessions {
+		for _, s := range a.everySession() {
 			if s.Host != nil && s.Host.ID == h.ID && s.client != nil {
 				ch <- prep{client: s.client}
 				return
@@ -278,18 +278,37 @@ func (a *App) mcpDialPrep(h *config.Host, then func(sshx.Options, error)) {
 		then(opts, err)
 		return
 	}
-	pass := a.storedPassphrase(h)
-	if pass != nil {
-		// Read on the goroutine: the store answers later.
-		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			defer cancel()
-			opts.Passphrase = pass(ctx)
-			a.post(func() { then(opts, nil) })
-		}()
+	// The keys of the key manager the hosts on the way log in with, from
+	// the credential store, as a session reads them (sshkeys.go); and the
+	// passphrase of a key file.
+	loadKeys, err := a.keyLoader(h)
+	if err != nil {
+		then(opts, err)
 		return
 	}
-	then(opts, nil)
+	pass := a.storedPassphrase(h)
+	if pass == nil && loadKeys == nil {
+		then(opts, nil)
+		return
+	}
+	hc := *h.Clone()
+	// Read on a goroutine: the store answers later.
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		if pass != nil {
+			opts.Passphrase = pass(ctx)
+		}
+		if loadKeys != nil {
+			keys, err := loadKeys(ctx)
+			if err != nil {
+				a.post(func() { then(opts, err) })
+				return
+			}
+			keys.fill(&hc, &opts)
+		}
+		a.post(func() { then(opts, nil) })
+	}()
 }
 
 // dialCtx is sshx.Dial, given up when ctx ends.

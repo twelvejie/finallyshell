@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"log"
 	"maps"
 	"os"
@@ -35,6 +36,9 @@ type fakeSecrets struct {
 	gate    chan struct{} // when set, calls wait until it is closed
 	calls   int
 	waiting int // calls waiting at the gate
+	// limit, when set, refuses values over that many bytes, as Windows'
+	// Credential Manager does over 2,560.
+	limit int
 }
 
 func newFakeSecrets() *fakeSecrets { return &fakeSecrets{stored: map[string]string{}} }
@@ -77,6 +81,9 @@ func (f *fakeSecrets) SecretSet(key, value string) error {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.limit > 0 && len(value) > f.limit {
+		return fmt.Errorf("secret %q has %d bytes, more than %d", key, len(value), f.limit)
+	}
 	f.stored[key] = value
 	return nil
 }

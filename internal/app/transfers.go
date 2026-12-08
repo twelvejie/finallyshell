@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"sync"
 	"time"
 
 	"finallyshell/internal/icons"
@@ -57,6 +58,10 @@ type transferJob struct {
 	current string                // the file an archive transfer is at
 	skipped remotefs.SkippedLinks // the links an archive download did not make
 
+	copyID    uint64 // nonzero for a copy to the file clipboard
+	copyDir   string // private directory while the copy is in flight
+	sourceDir string // clipboard directory held while this upload is pending or active
+
 	state      transferState
 	err        error
 	done       int64
@@ -88,9 +93,16 @@ type transferQueue struct {
 
 	popover downloadsPopover // the file panel's Downloads popover (downloads.go)
 	shown   taskbarState     // what the app's icon shows of them
+
+	clipboardID   uint64         // latest user request across all sessions
+	clipboardRoot string         // private directory for all copy attempts this run
+	clipboardLock *os.File       // lock file held open in clipboardRoot (filecopy.go)
+	clipboardDir  string         // directory backing the last successful copy
+	clipboardRefs map[string]int // clipboard, pending confirmations, and uploads
+	clipboardIO   sync.WaitGroup // workers reading, staging, or removing clipboard files
 }
 
-func (q *transferQueue) init() {}
+func (q *transferQueue) init() { q.clipboardRefs = make(map[string]int) }
 
 // active counts the transfers waiting or running.
 func (q *transferQueue) active() int {
@@ -106,17 +118,18 @@ func (q *transferQueue) active() int {
 func (q *transferQueue) cancelSession(s *Session) {
 	for _, t := range q.jobs {
 		if t.sess == s && !t.finished() {
-			t.stop()
+			q.stop(t)
 		}
 	}
 }
 
-func (t *transferJob) stop() {
+func (q *transferQueue) stop(t *transferJob) {
 	if t.cancel != nil {
 		t.cancel()
 	}
 	if t.state == transferWaiting {
 		t.state = transferCanceled
+		q.releaseClipboardDir(t.sourceDir)
 	}
 }
 
@@ -125,6 +138,7 @@ type replaceQuestion struct {
 	count int
 	dir   string
 	yes   func()
+	no    func()   // when not nil, what declining does
 	sess  *Session // whose folder it is: its panel's window asks
 }
 
@@ -145,20 +159,40 @@ func (a *App) uploadAs(s *Session, paths []string, dir string, archive bool) {
 		names[i] = filepath.Base(p)
 	}
 	client := s.client
+	q := &a.transfers
+	var jobs []*transferJob
+	if archive {
+		jobs = append(jobs, &transferJob{sess: s, sftp: sc, ssh: client, dir: upload, archive: true, src: paths[0], srcs: paths, dstDir: dir})
+	} else {
+		for _, p := range paths {
+			staged := q.clipboardSource(p)
+			q.retainClipboardDir(staged)
+			jobs = append(jobs, &transferJob{sess: s, sftp: sc, dir: upload, src: p, dstDir: dir, sourceDir: staged})
+		}
+	}
+	discard := func() {
+		for _, t := range jobs {
+			q.releaseClipboardDir(t.sourceDir)
+		}
+	}
 	start := func() {
-		if archive {
-			a.enqueue(&transferJob{sess: s, sftp: sc, ssh: client, dir: upload, archive: true, src: paths[0], srcs: paths, dstDir: dir})
+		if s.sftp != sc {
+			discard()
 			return
 		}
-		for _, p := range paths {
-			a.enqueue(&transferJob{sess: s, sftp: sc, dir: upload, src: p, dstDir: dir})
+		for _, t := range jobs {
+			a.enqueue(t)
 		}
 	}
 	go func() {
 		taken := remotefs.RemoteExisting(sc, dir, names)
 		a.post(func() {
+			if s.sftp != sc {
+				discard()
+				return
+			}
 			if len(taken) > 0 {
-				a.replace = &replaceQuestion{count: len(taken), dir: dir, yes: start, sess: s}
+				a.askReplace(&replaceQuestion{count: len(taken), dir: dir, yes: start, no: discard, sess: s})
 				return
 			}
 			start()
@@ -203,7 +237,7 @@ func (a *App) downloadFrom(s *Session, from string, names []string, dir string, 
 		}
 	}
 	if taken := remotefs.LocalExisting(dir, names); len(taken) > 0 {
-		a.replace = &replaceQuestion{count: len(taken), dir: dir, yes: start, sess: s}
+		a.askReplace(&replaceQuestion{count: len(taken), dir: dir, yes: start, sess: s})
 		return
 	}
 	start()
@@ -215,12 +249,12 @@ func (a *App) pickAndUpload(s *Session, dir string, folder bool) {
 	if s.sftp == nil || dir == "" {
 		return
 	}
-	title := locales.ChooseUploadFiles()
+	title, parent := locales.ChooseUploadFiles(), a.here()
 	if folder {
 		title = locales.ChooseUploadFolder()
 	}
 	go func() {
-		paths, err := a.plat.OpenFiles(title, folder)
+		paths, err := a.plat.OpenFiles(parent, title, folder)
 		if err != nil || len(paths) == 0 {
 			return
 		}
@@ -228,14 +262,10 @@ func (a *App) pickAndUpload(s *Session, dir string, folder bool) {
 	}()
 }
 
-func (a *App) pickAndDownload(s *Session, names []string) {
-	a.pickAndDownloadFrom(s, s.files.cwd, names, false)
-}
-
 func (a *App) pickAndDownloadFrom(s *Session, from string, names []string, archive bool) {
-	title := locales.ChooseDownloadFolder()
+	title, parent := locales.ChooseDownloadFolder(), a.here()
 	go func() {
-		dir, err := a.plat.ChooseFolder(WindowMain, title)
+		dir, err := a.plat.ChooseFolder(parent, title)
 		if err != nil || dir == "" {
 			return
 		}
@@ -267,6 +297,18 @@ func (a *App) pump() {
 
 func (a *App) run(t *transferJob) {
 	q := &a.transfers
+	if t.copyID != 0 {
+		dir, err := q.newClipboardDir()
+		if err != nil {
+			t.state, t.err = transferFailed, err
+			return
+		}
+		t.copyDir = dir
+	}
+	usesClipboard := t.copyID != 0 || t.sourceDir != ""
+	if usesClipboard {
+		q.clipboardIO.Add(1)
+	}
 	q.running++
 	t.state = transferRunning
 	t.sampleAt = time.Now()
@@ -284,8 +326,23 @@ func (a *App) run(t *transferJob) {
 		}
 	}
 	go func() {
-		local, skipped, err := a.transfer(ctx, t, report)
+		var local string
+		var skipped remotefs.SkippedLinks
+		var paths []string
+		var err error
+		if t.copyID != 0 {
+			paths, err = a.stageClipboardCopy(ctx, t, report)
+		} else {
+			local, skipped, err = a.transfer(ctx, t, report)
+		}
+		if usesClipboard {
+			q.clipboardIO.Done()
+		}
 		a.post(func() {
+			if t.copyID != 0 {
+				err = a.finishClipboardCopy(ctx, t, paths, err)
+			}
+			q.releaseClipboardDir(t.sourceDir)
 			cancel()
 			q.running--
 			t.current = ""
@@ -347,35 +404,29 @@ func (a *App) copyFiles(ctx context.Context, t *transferJob, report remotefs.Arc
 		}
 		return "", nil
 	}
-	total, err := t.measure(ctx)
-	if err == nil && t.dir == download {
-		err = os.MkdirAll(t.dstDir, 0o755)
+	measured := func(total int64) {
+		a.post(func() {
+			t.total = total
+			a.showTransfers()
+		})
 	}
-	if err != nil {
-		return "", err
-	}
-	a.post(func() {
-		t.total = total
-		a.showTransfers()
-	})
 	progress := func(done int64) { report(done, "") }
 	if t.dir == upload {
-		return "", remotefs.Upload(ctx, t.sftp, t.src, t.dstDir, progress)
+		return "", remotefs.Upload(ctx, t.sftp, t.src, t.dstDir, measured, progress)
 	}
-	return remotefs.Download(ctx, t.sftp, t.src, t.dstDir, progress)
+	// The download folder of the settings may be gone.
+	if err := os.MkdirAll(t.dstDir, 0o755); err != nil {
+		return "", err
+	}
+	return remotefs.Download(ctx, t.sftp, t.src, t.dstDir, measured, progress)
 }
 
-// measure counts the bytes t copies.
+// measure counts the bytes in an archive transfer.
 func (t *transferJob) measure(ctx context.Context) (int64, error) {
-	switch {
-	case t.archive && t.dir == upload:
+	if t.dir == upload {
 		return remotefs.LocalArchiveSize(t.srcs)
-	case t.archive:
-		return remotefs.RemoteArchiveSize(ctx, t.sftp, t.srcs)
-	case t.dir == upload:
-		return remotefs.LocalSize(t.src)
 	}
-	return remotefs.RemoteSize(t.sftp, t.src)
+	return remotefs.RemoteArchiveSize(ctx, t.sftp, t.srcs)
 }
 
 // progress records done bytes, and the speed over the last second.
@@ -428,11 +479,15 @@ func (a *App) transferRow(c *ui.Context, t *transferJob) {
 		if t.archive {
 			dirLabel = t.archiveLabel()
 		}
+		detail := dirLabel + " → " + dest
+		if t.copyID != 0 {
+			detail = locales.CopyToClipboard() + " · " + t.sess.label()
+		}
 		ui.Icon(c, ic).FontSize(16).TextColor(theme.TextMuted)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 			ui.Row(c).Gap(8).Children(func() {
 				ui.Text(c, t.name()).SingleLine().Shrink(1).MinWidth(0)
-				widgets.Muted(c, dirLabel+" → "+dest).FontSize(11.5).SingleLine().Grow(1).MinWidth(0)
+				widgets.Muted(c, detail).FontSize(11.5).SingleLine().Grow(1).MinWidth(0)
 			})
 			switch t.state {
 			case transferWaiting:

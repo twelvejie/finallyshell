@@ -15,15 +15,17 @@ import (
 )
 
 // The terminal's look comes from the settings of the Font, Color scheme
-// and Background image pages: App keeps the font and the theme they make
-// (termFont, termTheme), which every terminal has. Terminals are
+// and Background image pages: App keeps their font and themes (termFont,
+// termTheme, termDarkTheme), which every terminal has. Terminals are
 // transparent: the app draws their background under them, the theme's
 // color with the background image showing through it (terminalBackdrop).
 
 // appearance is the state of the terminal's look beyond termFont and
-// termTheme, and of the pages that set it.
+// the themes, and of the pages that set it.
 type appearance struct {
-	themeName string // the theme termTheme is, "" before it is loaded
+	themeName     string // the theme termTheme is, "" before it is loaded
+	darkThemeName string // the theme termDarkTheme is
+	themeFallback string // the light scheme's fallback, which changes with following
 
 	// The background image: the copy it is, or is to be, read from, and
 	// once read, its pixels or why it does not show. It is read on a
@@ -42,9 +44,11 @@ type appearance struct {
 	families []string                   // the monospaced font families, once listed
 	themes   map[string]*terminal.Theme // the themes the color page showed
 
-	themeQuery    string
-	themeList     ui.ListState
-	themeScrolled bool // the list scrolled to the theme chosen
+	themeQuery     string
+	themeList      ui.ListState
+	themeScrolled  bool // the list scrolled to the theme chosen
+	themeDark      bool // the color page edits the dark appearance's scheme
+	themeTargetSet bool // the initial editing target took the window's appearance
 }
 
 // The errors of a background image, besides reading and copying it.
@@ -89,23 +93,59 @@ func themeName(s config.Settings) string {
 	return s.TermTheme
 }
 
-// loadTheme is the theme of Ghostty's called name, else the default
-// one, else nil, for which the terminal follows the window.
-func loadTheme(name string) *terminal.Theme {
-	if t, err := terminal.GhosttyTheme(name); err == nil {
+// themeNameFor is the scheme for a window's appearance. A fixed scheme
+// remains independent of the light and dark choices.
+func themeNameFor(s config.Settings, dark bool) string {
+	if !s.TermFollowAppearance {
+		return themeName(s)
+	}
+	if dark {
+		return orDefault(s.TermDarkTheme, config.DefaultTermTheme)
+	}
+	return orDefault(s.TermLightTheme, config.DefaultTermLightTheme)
+}
+
+// loadTheme rereads the chosen file when the choice changes, also
+// refreshing its list swatch. If neither file can be read, use the
+// plugin's built-in colors explicitly so the backdrop matches the text.
+func (a *App) loadTheme(name, fallback string) *terminal.Theme {
+	if a.look.themes == nil {
+		a.look.themes = map[string]*terminal.Theme{}
+	}
+	t, _ := terminal.GhosttyTheme(name)
+	a.look.themes[name] = t
+	if t != nil {
 		return t
 	}
-	if t, err := terminal.GhosttyTheme(config.DefaultTermTheme); err == nil {
+	t, _ = terminal.GhosttyTheme(fallback)
+	a.look.themes[fallback] = t
+	if t != nil {
 		return t
 	}
-	return nil
+	if fallback == config.DefaultTermLightTheme {
+		return terminal.LightTheme()
+	}
+	return terminal.DarkTheme()
 }
 
 // termColors is the terminal's theme, never nil: the colors the area
 // around a terminal shows.
 func (a *App) termColors() *terminal.Theme {
+	return a.termColorsFor(theme.Dark)
+}
+
+func (a *App) termColorsFor(dark bool) *terminal.Theme {
+	if dark {
+		if a.termDarkTheme != nil {
+			return a.termDarkTheme
+		}
+		return terminal.DarkTheme()
+	}
 	if a.termTheme != nil {
 		return a.termTheme
+	}
+	if a.settings.TermFollowAppearance {
+		return terminal.LightTheme()
 	}
 	return terminal.DarkTheme()
 }
@@ -115,7 +155,7 @@ func (a *App) termColors() *terminal.Theme {
 // no background of its own, as the app draws it under the terminal.
 func (a *App) appearanceOptions(o *terminal.Options) {
 	o.Font = a.termFont
-	o.Theme, o.DarkTheme = a.termTheme, a.termTheme
+	o.Theme, o.DarkTheme = a.termTheme, a.termDarkTheme
 	o.Transparent = true
 }
 
@@ -129,9 +169,28 @@ func (a *App) loadAppearance() lookChange {
 	font := termFontOf(a.settings)
 	ch.font = !sameFont(font, a.termFont)
 	a.termFont = font
-	if name := themeName(a.settings); name != a.look.themeName {
-		a.termTheme, a.look.themeName, ch.theme = loadTheme(name), name, true
+	light, dark := themeNameFor(a.settings, false), themeNameFor(a.settings, true)
+	fallback := config.DefaultTermTheme
+	if a.settings.TermFollowAppearance {
+		fallback = config.DefaultTermLightTheme
 	}
+	lightChanged := light != a.look.themeName || fallback != a.look.themeFallback
+	if lightChanged || dark != a.look.darkThemeName && light == dark {
+		// Selecting the other appearance's current scheme also rereads
+		// its file: it may have been edited since that appearance chose it.
+		a.termTheme = a.loadTheme(light, fallback)
+		a.look.themeName, a.look.themeFallback, ch.theme = light, fallback, true
+		lightChanged = true
+	}
+	if light == dark && (fallback == config.DefaultTermTheme || a.look.themes[light] != nil) {
+		// A valid shared choice needs one read and one theme pointer. A
+		// missing shared name still has separate light and dark fallbacks.
+		ch.theme = ch.theme || a.termDarkTheme != a.termTheme
+		a.termDarkTheme = a.termTheme
+	} else if dark != a.look.darkThemeName || light == dark && lightChanged {
+		a.termDarkTheme, ch.theme = a.loadTheme(dark, config.DefaultTermTheme), true
+	}
+	a.look.darkThemeName = dark
 	if name := a.settings.TermBackground; name != a.look.background {
 		// Read once something shows it, as startup reads nothing.
 		st := &a.look
@@ -149,7 +208,7 @@ func (a *App) applyAppearance(t *terminal.Terminal, ch lookChange) {
 		t.SetFont(a.termFont)
 	}
 	if ch.theme {
-		t.SetTheme(a.termTheme, a.termTheme)
+		t.SetTheme(a.termTheme, a.termDarkTheme)
 	}
 }
 
@@ -159,8 +218,8 @@ func (a *App) updateTerminal(term *terminal.Terminal, opts terminal.Options) {
 	if !sameFont(opts.Font, a.termFont) {
 		term.SetFont(a.termFont)
 	}
-	if opts.Theme != a.termTheme {
-		term.SetTheme(a.termTheme, a.termTheme)
+	if opts.Theme != a.termTheme || opts.DarkTheme != a.termDarkTheme {
+		term.SetTheme(a.termTheme, a.termDarkTheme)
 	}
 }
 
@@ -319,7 +378,12 @@ func (a *App) backgroundOpacity() float32 {
 // background, and the background image showing through it, its corners
 // rounded by radius.
 func (a *App) terminalBackdrop(c *ui.Context, radius float32) ui.Element {
-	bg := a.termColors().Background
+	return a.terminalBackdropColor(c, radius, a.termColors().Background)
+}
+
+// terminalBackdropColor also lets the color page preview the scheme
+// chosen for the other appearance without changing the window.
+func (a *App) terminalBackdropColor(c *ui.Context, radius float32, bg ui.Color) ui.Element {
 	e := ui.Box(c).Background(bg).Radius(radius)
 	if img := a.backgroundImage(); img != nil {
 		fit, opacity := a.settings.TermBackgroundFit, a.backgroundOpacity()

@@ -15,6 +15,7 @@ func TestTerminalLookSettings(t *testing.T) {
 	want := Settings{
 		TermFontFamily: "Fira Code, monospace", TermFontSize: 15.5, TermLineHeight: 1.2, TermFontWeight: 500,
 		TermNoLigatures: true, TermTheme: "Dracula",
+		TermFollowAppearance: true, TermLightTheme: "Tomorrow", TermDarkTheme: "Nord",
 		TermBackground: "background-1.png", TermBackgroundFit: BackgroundTile, TermBackgroundOpacity: 45,
 	}
 	if err := SaveSettings(want); err != nil {
@@ -24,7 +25,7 @@ func TestTerminalLookSettings(t *testing.T) {
 		t.Errorf("settings %+v, want %+v", s, want)
 	}
 	data, _ := os.ReadFile(filepath.Join(Dir(), "settings.json"))
-	for _, key := range []string{"termFontFamily", "termFontSize", "termLineHeight", "termFontWeight", "termNoLigatures", "termTheme", "termBackground", "termBackgroundFit", "termBackgroundOpacity"} {
+	for _, key := range []string{"termFontFamily", "termFontSize", "termLineHeight", "termFontWeight", "termNoLigatures", "termTheme", "termFollowAppearance", "termLightTheme", "termDarkTheme", "termBackground", "termBackgroundFit", "termBackgroundOpacity"} {
 		if !strings.Contains(string(data), `"`+key+`"`) {
 			t.Errorf("no %s in %s", key, data)
 		}

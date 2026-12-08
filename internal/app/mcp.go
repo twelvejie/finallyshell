@@ -83,12 +83,12 @@ func (a *App) mcpHosts(ctx context.Context) (agent.HostsView, error) {
 			st.Hosts = append(st.Hosts, h.Clone())
 		}
 		conn := map[string]bool{}
-		for _, s := range a.sessions {
+		for _, s := range a.everySession() {
 			if s.Host != nil && s.client != nil {
 				conn[s.Host.ID] = true
 			}
 		}
-		ch <- agent.HostsView{Store: st, Connected: conn}
+		ch <- agent.HostsView{Store: st, Connected: conn, Keys: a.keys.Clone()}
 	})
 	select {
 	case v := <-ch:

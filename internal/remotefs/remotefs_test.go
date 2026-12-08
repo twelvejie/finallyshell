@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -63,13 +65,12 @@ func TestUploadDownloadDirectory(t *testing.T) {
 	writeFile(t, filepath.Join(local, "site", "assets", "app.bin"), big)
 	os.MkdirAll(filepath.Join(local, "site", "empty"), 0o755)
 
-	size, err := LocalSize(filepath.Join(local, "site"))
-	if err != nil || size != int64(len(big))+11 {
-		t.Fatalf("local size %d %v", size, err)
-	}
-	var last int64
-	if err := Upload(context.Background(), c, filepath.Join(local, "site"), remote, func(n int64) { last = n }); err != nil {
+	var size, last int64
+	if err := Upload(context.Background(), c, filepath.Join(local, "site"), remote, func(n int64) { size = n }, func(n int64) { last = n }); err != nil {
 		t.Fatal(err)
+	}
+	if size != int64(len(big))+11 {
+		t.Errorf("local size %d", size)
 	}
 	if last != size {
 		t.Errorf("upload progress ended at %d of %d", last, size)
@@ -86,12 +87,15 @@ func TestUploadDownloadDirectory(t *testing.T) {
 	if err != nil || rsize != size {
 		t.Fatalf("remote size %d %v", rsize, err)
 	}
-	dst, err := Download(context.Background(), c, filepath.Join(remote, "site"), back, func(n int64) { last = n })
+	dst, err := Download(context.Background(), c, filepath.Join(remote, "site"), back, nil, func(n int64) { last = n })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if dst != filepath.Join(back, "site") || last != size {
 		t.Errorf("download to %s, progress %d of %d", dst, last, size)
+	}
+	if fi, err := os.Stat(filepath.Join(back, "site", "empty")); err != nil || !fi.IsDir() {
+		t.Errorf("empty directory not downloaded: %v", err)
 	}
 	got, _ = os.ReadFile(filepath.Join(back, "site", "assets", "app.bin"))
 	if !bytes.Equal(got, big) {
@@ -114,13 +118,40 @@ func TestUploadDownloadDirectory(t *testing.T) {
 	}
 }
 
+func TestUploadReportsSourceRemovedMidTransfer(t *testing.T) {
+	c := newTestClient(t)
+	local, remote := t.TempDir(), t.TempDir()
+	// More files than go at once, so that the last is not open yet when
+	// the first has been sent.
+	for i := range 4 * fileWorkers {
+		writeFile(t, filepath.Join(local, fmt.Sprintf("file%03d.txt", i)), []byte("first"))
+	}
+	missing := filepath.Join(local, "nested", "missing.txt")
+	writeFile(t, missing, []byte("second"))
+	removed := false
+	var removeErr error
+	err := Upload(context.Background(), c, local, remote, nil, func(done int64) {
+		if done != 0 && !removed {
+			removed = true
+			removeErr = os.Remove(missing)
+		}
+	})
+	if removeErr != nil {
+		t.Fatal(removeErr)
+	}
+	var pathErr *os.PathError
+	if !errors.Is(err, os.ErrNotExist) || !errors.As(err, &pathErr) || pathErr.Path != missing {
+		t.Fatalf("upload reported %v, want missing source %s", err, missing)
+	}
+}
+
 func TestCancel(t *testing.T) {
 	c := newTestClient(t)
 	local, remote := t.TempDir(), t.TempDir()
 	writeFile(t, filepath.Join(local, "big.bin"), randomBytes(8<<20))
 
 	ctx, cancel := context.WithCancel(context.Background())
-	err := Upload(ctx, c, filepath.Join(local, "big.bin"), remote, func(n int64) {
+	err := Upload(ctx, c, filepath.Join(local, "big.bin"), remote, nil, func(n int64) {
 		if n > 1<<20 {
 			cancel()
 		}
@@ -135,7 +166,7 @@ func TestCancel(t *testing.T) {
 	writeFile(t, filepath.Join(remote, "big.bin"), randomBytes(8<<20))
 	ctx, cancel = context.WithCancel(context.Background())
 	back := t.TempDir()
-	_, err = Download(ctx, c, filepath.Join(remote, "big.bin"), back, func(n int64) {
+	_, err = Download(ctx, c, filepath.Join(remote, "big.bin"), back, nil, func(n int64) {
 		if n > 1<<20 {
 			cancel()
 		}

@@ -340,13 +340,13 @@ func (a *App) traceDialogs(c *ui.Context) {
 					return
 				}
 				open = false
-				if canTrace(d.s) && slices.Contains(a.sessions, d.s) {
+				if canTrace(d.s) && a.isOpen(d.s) {
 					a.startTrace(d.s, target)
 				}
 			}
 		})
 	})
-	if !open || !slices.Contains(a.sessions, d.s) {
+	if !open || !a.isOpen(d.s) {
 		if a.network.dlg == d {
 			a.network.dlg = nil
 		}

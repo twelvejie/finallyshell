@@ -54,7 +54,7 @@ func TestMonitorOnRight(t *testing.T) {
 	pct := a.monitorPct
 	moveMonitor(t, tt, locales.MoveMonitorRight(), locales.MoveMonitorLeft())
 	if !a.monitorOnRight() || config.LoadSettings().MonitorSide != config.PanelRight {
-		t.Fatalf("side %q, saved %q", a.monitorSide, config.LoadSettings().MonitorSide)
+		t.Fatalf("side %q, saved %q", a.layout[blockMonitor], config.LoadSettings().MonitorSide)
 	}
 	left := winW - a.rightWidth
 	if r := find(t, tt, webIP); r.X < left || r.Y > 40 {
@@ -111,7 +111,7 @@ func TestMonitorOnRight(t *testing.T) {
 	// Back to the left, at the size it had.
 	moveMonitor(t, tt, locales.MoveMonitorLeft(), locales.MoveMonitorRight())
 	if a.monitorOnRight() || config.LoadSettings().MonitorSide != "" {
-		t.Fatalf("side %q, saved %q", a.monitorSide, config.LoadSettings().MonitorSide)
+		t.Fatalf("side %q, saved %q", a.layout[blockMonitor], config.LoadSettings().MonitorSide)
 	}
 	if a.monitorPct != pct {
 		t.Errorf("monitorPct %v, was %v", a.monitorPct, pct)
@@ -182,8 +182,8 @@ func TestMonitorAndPanelOnRight(t *testing.T) {
 	}
 	tt.Release(x, 0)
 	tt.Frame()
-	if got := a.rightMonitorPct / 100 * (winH - 1); got < rightMonitorLimits.first-0.5 {
-		t.Errorf("monitor %v DIPs high, the least is %v", got, rightMonitorLimits.first)
+	if got := a.rightMonitorPct / 100 * (winH - 1); got < blockMinHeight(blockMonitor)-0.5 {
+		t.Errorf("monitor %v DIPs high, the least is %v", got, blockMinHeight(blockMonitor))
 	}
 	y = handle()
 	tt.ClickAt(x, y)

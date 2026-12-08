@@ -613,14 +613,76 @@ func TestEditorSaveFails(t *testing.T) {
 	}
 }
 
+func TestEditorLoginCommand(t *testing.T) {
+	a, p := testApp(t)
+	saved := savedHosts(a)
+	h := &config.Host{ID: "h1", Addr: "example.com", User: "root", Auth: config.AuthPassword}
+	a.hosts.Add(h)
+	a.editConnection(h)
+	tt := editorWindow(t, a, p)
+	if !tt.HasText(locales.LoginCommandNone()) || !tt.HasText(locales.LoginCommandEmpty()) {
+		t.Fatalf("an empty Commands panel should show None and a hint: %q", tt.Texts())
+	}
+	group := a.quick().AddGroup("Deploy")
+	cmd := &config.QuickCommand{Name: "Open project", Group: group.ID, Text: "cd /srv/app", Enter: true}
+	a.quick().AddCommand(cmd, "")
+	tt.Frame()
+	if err := tt.Click(locales.LoginCommandNone()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Deploy / Open project"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	var store config.Store
+	if err := json.Unmarshal(*saved, &store); err != nil {
+		t.Fatal(err)
+	}
+	h = store.Host(h.ID)
+	if h == nil || h.LoginCommandID != cmd.ID || bytes.Contains(*saved, []byte(cmd.Text)) {
+		t.Fatalf("the saved host should contain only the command ID: %s", *saved)
+	}
+	a.hosts = &store
+	a.quick().RemoveCommand(cmd.ID)
+	a.editConnection(h)
+	tt = editorWindow(t, a, p)
+	if !tt.HasText(locales.LoginCommandMissing()) {
+		t.Fatalf("missing choice not shown: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	if h.LoginCommandID != cmd.ID {
+		t.Fatalf("saving lost the missing reference: %s", *saved)
+	}
+	a.editConnection(h)
+	tt = editorWindow(t, a, p)
+	if err := tt.Click(locales.LoginCommandMissing()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.LoginCommandNone()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	if h.LoginCommandID != "" || bytes.Contains(*saved, []byte(`"loginCommandId"`)) {
+		t.Fatalf("clearing the command left it saved: %s", *saved)
+	}
+}
+
 // TestEditorPages shows every page in both languages, for screenshots.
 func TestEditorPages(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
 		t.Run(lang, func(t *testing.T) {
 			a, p := testApp(t)
 			p.SetLocale(lang)
+			cmd := &config.QuickCommand{Name: "Open project", Text: "cd /srv/app", Enter: true}
+			a.quick().AddCommand(cmd, "")
 			h := &config.Host{ID: "h1", Name: "web-1", Addr: "203.0.113.10", Port: 22, User: "root", Auth: config.AuthPassword,
-				Notes: "Production web server\nRack 4"}
+				Notes: "Production web server\nRack 4", LoginCommandID: cmd.ID}
 			a.hosts.Add(h)
 			a.editConnection(h)
 			tt := editorWindow(t, a, p)
@@ -628,7 +690,7 @@ func TestEditorPages(t *testing.T) {
 				t.Errorf("title %q", got)
 			}
 			wants := map[string][]string{
-				editorSSH: {locales.SectionGeneral(), locales.SectionAuth(), locales.SectionAdvanced(), locales.FieldNotes(), locales.MonitorChannel()},
+				editorSSH: {locales.SectionGeneral(), locales.SectionAuth(), locales.SectionAdvanced(), locales.FieldNotes(), locales.FieldLoginCommand(), locales.MonitorChannel()},
 				editorTerminal: {locales.FieldTermType(), locales.FieldEncoding(), locales.FieldBackspace(), locales.FieldDelete(), locales.KeySeqDefault("UTF-8"), locales.EncodingHint(),
 					locales.KeySeqDefault(locales.KeySeqDEL()), locales.KeySeqDefault(locales.KeySeqVT220())},
 				editorProxy:   {locales.FieldProxyType(), locales.ProxyNone(), locales.ProxyNoneHint()},

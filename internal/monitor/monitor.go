@@ -62,7 +62,7 @@ const statsScript = `export LC_ALL=C
 cat /proc/uptime; echo ` + sep + `
 cat /proc/loadavg; echo ` + sep + `
 head -1 /proc/stat; echo ` + sep + `
-grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo; echo ` + sep + `
+grep -E '^(MemTotal|MemAvailable|MemFree|Buffers|Cached|SwapTotal|SwapFree):' /proc/meminfo; echo ` + sep + `
 cat /proc/net/dev; echo ` + sep + `
 df -kP -x tmpfs -x devtmpfs -x overlay -x squashfs 2>/dev/null || df -kP; echo ` + sep + `
 ps -eo rss=,pcpu=,comm= --sort=-rss 2>/dev/null | head -5
@@ -243,8 +243,14 @@ func parseMem(s string) (memTotal, memUsed, swapTotal, swapUsed uint64) {
 		}
 	}
 	memTotal = vals["MemTotal"]
-	if a := vals["MemAvailable"]; a <= memTotal {
+	if a, ok := vals["MemAvailable"]; ok && a <= memTotal {
 		memUsed = memTotal - a
+	} else if !ok {
+		// Kernels before 3.14, as on CentOS 6, have no MemAvailable: what
+		// the free of that era called used is total - free - buffers - cached.
+		if u := vals["MemFree"] + vals["Buffers"] + vals["Cached"]; u <= memTotal {
+			memUsed = memTotal - u
+		}
 	}
 	swapTotal = vals["SwapTotal"]
 	if f := vals["SwapFree"]; f <= swapTotal {

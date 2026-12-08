@@ -18,6 +18,8 @@ import (
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/unicode/norm"
 )
 
 // NewClient starts SFTP on an SSH connection, with transfers that send and
@@ -135,29 +137,16 @@ func LocalExisting(dir string, names []string) []string {
 	return found
 }
 
-// LocalSize is the number of bytes of the files in p, a file or a
-// directory. Links to directories are not followed, as Upload skips them.
-func LocalSize(p string) (int64, error) {
-	var total int64
-	err := filepath.WalkDir(p, func(name string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		fi, err := os.Stat(name)
-		if err == nil && fi.Mode().IsRegular() {
-			total += fi.Size()
-		}
-		return nil
-	})
-	return total, err
-}
-
 // RemoteSize is the number of bytes of the files in p, a file or a
 // directory, as Download would fetch them.
 func RemoteSize(c *sftp.Client, p string) (int64, error) {
+	return remoteSize(context.Background(), c, p)
+}
+
+func remoteSize(ctx context.Context, c *sftp.Client, p string) (int64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	fi, err := c.Stat(p)
 	if err != nil {
 		return 0, err
@@ -165,59 +154,219 @@ func RemoteSize(c *sftp.Client, p string) (int64, error) {
 	if !fi.IsDir() {
 		return fi.Size(), nil
 	}
+	_, files, err := listRemote(ctx, c, p)
+	return sizeOf(files), err
+}
+
+// remoteFile is a regular file of a remote tree, or one a link points to.
+type remoteFile struct {
+	path string
+	info fs.FileInfo
+}
+
+func sizeOf(files []remoteFile) int64 {
 	var total int64
-	err = walkRemote(c, p, func(_ string, fi fs.FileInfo) error {
-		total += fi.Size()
+	for _, f := range files {
+		total += f.info.Size()
+	}
+	return total
+}
+
+// The files of a folder go several at once: a small file is a few round
+// trips and hardly any bytes, so on a link with a long round trip a folder
+// of thousands takes as long as the waiting, not the bytes. SFTP answers
+// requests in parallel, which fileWorkers files at a time make use of. A
+// file of largeFile bytes or more sends or fetches many chunks at once
+// already, each in a buffer of its own, so only largeWorkers of them run
+// at a time, beside the small ones (eachFile).
+const (
+	fileWorkers  = 64
+	largeFile    = 1 << 20
+	largeWorkers = 4
+)
+
+// each calls do for every item, up to workers at once, in order as far as
+// they start. The first error stops the others through stop, which cancels
+// ctx, and is the one returned: what the others then fail with is only
+// that they were stopped.
+func each[T any](ctx context.Context, stop context.CancelFunc, workers int, items []T, do func(T) error) error {
+	var (
+		mu    sync.Mutex
+		first error
+		wg    sync.WaitGroup
+	)
+	jobs := make(chan T)
+	for range min(workers, len(items)) {
+		wg.Go(func() {
+			for item := range jobs {
+				if ctx.Err() != nil {
+					continue
+				}
+				if err := do(item); err != nil {
+					mu.Lock()
+					if first == nil {
+						first = err
+					}
+					mu.Unlock()
+					stop()
+				}
+			}
+		})
+	}
+send:
+	for _, item := range items {
+		select {
+		case jobs <- item:
+		case <-ctx.Done():
+			break send
+		}
+	}
+	close(jobs)
+	wg.Wait()
+	if first != nil {
+		return first
+	}
+	return ctx.Err()
+}
+
+// alike groups the items whose names, as name gives them, may be one file
+// where they go: on a file system that ignores case, as those of macOS and
+// Windows mostly do, or keeps accents in one form. The items of a group go
+// one after another, in order, so that the last replaces the others whole,
+// as when every file went one after another; at once, they would write
+// into the same file. Nearly every group is of one.
+func alike[T any](items []T, name func(T) string) [][]T {
+	fold := cases.Fold()
+	groups := make([][]T, 0, len(items))
+	at := make(map[string]int, len(items))
+	for _, item := range items {
+		key := fold.String(norm.NFC.String(name(item)))
+		i, ok := at[key]
+		if !ok {
+			i = len(groups)
+			at[key] = i
+			groups = append(groups, nil)
+		}
+		groups[i] = append(groups[i], item)
+	}
+	return groups
+}
+
+// eachFile is each for the files of a transfer: fileWorkers at once, and
+// of those of largeFile bytes or more, which size tells, largeWorkers,
+// with workers of their own, so that many large files don't keep the
+// small ones waiting. Those alike, which name tells, go in turn.
+func eachFile[T any](ctx context.Context, stop context.CancelFunc, files []T, name func(T) string, size func(T) int64, do func(T) error) error {
+	var small, large [][]T
+	for _, group := range alike(files, name) {
+		if slices.ContainsFunc(group, func(f T) bool { return size(f) >= largeFile }) {
+			large = append(large, group)
+		} else {
+			small = append(small, group)
+		}
+	}
+	inTurn := func(group []T) error {
+		for _, f := range group {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := do(f); err != nil {
+				return err
+			}
+		}
 		return nil
-	})
-	return total, err
+	}
+	var largeErr error
+	done := make(chan struct{})
+	go func() {
+		largeErr = each(ctx, stop, largeWorkers, large, inTurn)
+		close(done)
+	}()
+	err := each(ctx, stop, fileWorkers, small, inTurn)
+	<-done
+	// The one that failed, not the one it stopped.
+	if err == nil || (IsCanceled(err) && largeErr != nil && !IsCanceled(largeErr)) {
+		err = largeErr
+	}
+	return err
 }
 
-// walkRemote calls file for each regular file under the directory dir,
-// with its path. Links to directories are not followed, which keeps a
-// link to a parent from looping.
-func walkRemote(c *sftp.Client, dir string, file func(p string, fi fs.FileInfo) error) error {
-	infos, err := c.ReadDir(dir)
-	if err != nil {
-		return err
+// listRemote lists the tree under dir: its folders, each after the one it
+// is in, and its regular files, those links point to included. Links to
+// directories are skipped to avoid recursion cycles. It reads a level of
+// the tree at a time, up to fileWorkers folders at once, so many folders
+// don't wait for each other's round trips.
+func listRemote(ctx context.Context, c *sftp.Client, dir string) (dirs []string, files []remoteFile, err error) {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	type listing struct {
+		dirs  []string
+		files []remoteFile
 	}
-	for _, fi := range infos {
-		p := path.Join(dir, fi.Name())
-		if fi.Mode()&fs.ModeSymlink != 0 {
-			target, err := c.Stat(p)
-			if err != nil || target.IsDir() {
-				continue
-			}
-			fi = target
+	level := []string{dir}
+	for len(level) > 0 {
+		found := make([]listing, len(level))
+		indexes := make([]int, len(level))
+		for i := range indexes {
+			indexes[i] = i
 		}
-		switch {
-		case fi.IsDir():
-			if err := walkRemote(c, p, file); err != nil {
+		err := each(ctx, stop, fileWorkers, indexes, func(i int) error {
+			infos, err := c.ReadDirContext(ctx, level[i])
+			if err != nil {
 				return err
 			}
-		case fi.Mode().IsRegular():
-			if err := file(p, fi); err != nil {
-				return err
+			l := &found[i]
+			for _, fi := range infos {
+				p := path.Join(level[i], fi.Name())
+				if fi.Mode()&fs.ModeSymlink != 0 {
+					target, err := c.Stat(p)
+					if err != nil || target.IsDir() {
+						continue
+					}
+					fi = target
+				}
+				switch {
+				case fi.IsDir():
+					l.dirs = append(l.dirs, p)
+				case fi.Mode().IsRegular():
+					l.files = append(l.files, remoteFile{p, fi})
+				}
 			}
+			return nil
+		})
+		if err != nil {
+			return nil, nil, err
 		}
+		level = nil
+		for _, l := range found {
+			level = append(level, l.dirs...)
+			files = append(files, l.files...)
+		}
+		dirs = append(dirs, level...)
 	}
-	return nil
+	return dirs, files, nil
 }
 
-// Progress is told the bytes copied so far, from the transfer's goroutine.
+// Progress is told the bytes copied so far, by one goroutine at a time.
 type Progress func(done int64)
 
+// counter counts the bytes of a transfer, whose files may go several at
+// once.
 type counter struct {
 	ctx      context.Context
-	done     *int64
 	progress Progress
+
+	mu   sync.Mutex
+	done int64
 }
 
 func (c *counter) add(n int) error {
-	*c.done += int64(n)
+	c.mu.Lock()
+	c.done += int64(n)
 	if c.progress != nil {
-		c.progress(*c.done)
+		c.progress(c.done)
 	}
+	c.mu.Unlock()
 	return c.ctx.Err()
 }
 
@@ -259,19 +408,80 @@ func (w *countingWriter) Write(p []byte) (int, error) {
 }
 
 // Upload copies the local file or directory src into the remote directory
-// dstDir, as dstDir/<name of src>, replacing files that are there.
-func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, progress Progress) error {
-	var done int64
-	cnt := &counter{ctx: ctx, done: &done, progress: progress}
-	fi, err := os.Stat(src)
+// dstDir, as dstDir/<name of src>, replacing files that are there. The
+// files of a directory go several at once (fileWorkers).
+func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, measured func(int64), progress Progress) error {
+	entries, total, err := planUpload(ctx, src, path.Join(dstDir, filepath.Base(src)))
 	if err != nil {
 		return err
 	}
-	dst := path.Join(dstDir, filepath.Base(src))
-	if !fi.IsDir() {
-		return uploadFile(c, src, dst, fi, cnt)
+	if measured != nil {
+		measured(total)
 	}
-	return filepath.WalkDir(src, func(name string, d fs.DirEntry, err error) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	cnt := &counter{ctx: ctx, progress: progress}
+	// The folders first, a level of the tree at a time, as each needs the
+	// one it is in.
+	var levels [][]uploadEntry
+	var files []uploadEntry
+	base := strings.Count(path.Join(dstDir, filepath.Base(src)), "/")
+	for _, entry := range entries {
+		if !entry.info.IsDir() {
+			files = append(files, entry)
+			continue
+		}
+		depth := strings.Count(entry.dst, "/") - base
+		for len(levels) <= depth {
+			levels = append(levels, nil)
+		}
+		levels[depth] = append(levels[depth], entry)
+	}
+	for _, level := range levels {
+		err := each(ctx, stop, fileWorkers, level, func(entry uploadEntry) error {
+			if _, err := os.Stat(entry.src); err != nil {
+				return err
+			}
+			return mkdir(c, entry.dst)
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return eachFile(ctx, stop, files,
+		func(entry uploadEntry) string { return entry.dst },
+		func(entry uploadEntry) int64 { return entry.info.Size() },
+		func(entry uploadEntry) error { return uploadFile(c, entry.src, entry.dst, entry.info, cnt) })
+}
+
+// mkdir makes the remote folder p, which may be there already. It asks
+// for it in one round trip where the folder it is in exists, as those of
+// an upload do, and makes the ones above it otherwise.
+func mkdir(c *sftp.Client, p string) error {
+	if c.Mkdir(p) == nil {
+		return nil
+	}
+	return c.MkdirAll(p)
+}
+
+type uploadEntry struct {
+	src, dst string
+	info     fs.FileInfo
+}
+
+// planUpload measures the same entries Upload will send. The upload can
+// then report a missing source even in a directory it has yet to reach.
+func planUpload(ctx context.Context, src, dst string) ([]uploadEntry, int64, error) {
+	fi, err := os.Stat(src)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !fi.IsDir() {
+		return []uploadEntry{{src, dst, fi}}, fi.Size(), nil
+	}
+	var entries []uploadEntry
+	var total int64
+	err = filepath.WalkDir(src, func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -282,16 +492,24 @@ func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, progress Pr
 		if err != nil {
 			return err
 		}
-		target := path.Join(dst, filepath.ToSlash(rel))
-		if d.IsDir() {
-			return c.MkdirAll(target)
-		}
 		fi, err := os.Stat(name)
-		if err != nil || !fi.Mode().IsRegular() {
-			return nil // a broken link, a device, a link to a directory
+		if err != nil {
+			if d.Type()&fs.ModeSymlink != 0 {
+				if _, linkErr := os.Lstat(name); linkErr == nil {
+					return nil // a link whose target cannot be opened
+				}
+			}
+			return err
 		}
-		return uploadFile(c, name, target, fi, cnt)
+		if fi.Mode().IsRegular() {
+			total += fi.Size()
+		} else if !d.IsDir() {
+			return nil // a device or a link to a directory
+		}
+		entries = append(entries, uploadEntry{name, path.Join(dst, filepath.ToSlash(rel)), fi})
+		return nil
 	})
+	return entries, total, err
 }
 
 func uploadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (err error) {
@@ -312,6 +530,12 @@ func uploadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (
 			c.Remove(dst) // what was written is a part of the file
 		}
 	}()
+	if whole, moded, err := writeSmall(in, out, fi, cnt); whole || err != nil {
+		if err == nil && !moded {
+			defer c.Chmod(dst, fi.Mode().Perm()) // once closed, by its name
+		}
+		return err
+	}
 	if _, err = out.ReadFrom(&countingReader{r: in, size: fi.Size(), counter: cnt}); err != nil {
 		return err
 	}
@@ -319,34 +543,102 @@ func uploadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (
 	return nil
 }
 
+// writeSmall sends a local file that fits one request, as fi says, in one
+// round trip: its bytes and its mode at once, the mode on the open file,
+// in place of a round trip for each. whole is false, with in back at its
+// start for the caller to send the file the long way, when it is not such
+// a file, or is no longer as long as fi says. moded is false when the
+// server refused the mode on the open file, as some do that take it by
+// name.
+func writeSmall(in *os.File, out *sftp.File, fi fs.FileInfo, cnt *counter) (whole, moded bool, err error) {
+	size := fi.Size()
+	if !fi.Mode().IsRegular() || size > smallFile {
+		return false, false, nil
+	}
+	data := make([]byte, size+1)
+	n, err := io.ReadFull(in, data)
+	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
+		return false, false, err
+	}
+	if int64(n) != size { // longer or shorter than it was
+		_, err := in.Seek(0, io.SeekStart)
+		return false, false, err
+	}
+	if err = cnt.ctx.Err(); err != nil {
+		return false, false, err
+	}
+	mode := make(chan error, 1)
+	go func() { mode <- out.Chmod(fi.Mode().Perm()) }()
+	if size > 0 {
+		_, err = out.WriteAt(data[:size], 0)
+	}
+	moded = <-mode == nil
+	if err != nil {
+		return false, false, err
+	}
+	return true, moded, cnt.add(n)
+}
+
 // Download copies the remote file or directory src into the local
 // directory dstDir, as dstDir/<name of src>, replacing files that are
-// there, and returns the local path.
-func Download(ctx context.Context, c *sftp.Client, src, dstDir string, progress Progress) (string, error) {
-	var done int64
-	cnt := &counter{ctx: ctx, done: &done, progress: progress}
+// there, and returns the local path. It tells measured, when not nil, how
+// many bytes it will fetch, once it has listed a directory's tree, whose
+// files then come several at once (fileWorkers).
+func Download(ctx context.Context, c *sftp.Client, src, dstDir string, measured func(int64), progress Progress) (string, error) {
+	src = path.Clean(src) // as the listing's paths are, which start with it
 	fi, err := c.Stat(src)
 	if err != nil {
 		return "", err
 	}
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	cnt := &counter{ctx: ctx, progress: progress}
 	dst := filepath.Join(dstDir, path.Base(src))
 	if !fi.IsDir() {
-		return dst, downloadFile(c, src, dst, fi, cnt)
+		if measured != nil {
+			measured(fi.Size())
+		}
+		return dst, downloadFile(c, src, dst, fi, cnt, os.O_TRUNC)
+	}
+	dirs, files, err := listRemote(ctx, c, src)
+	if err != nil {
+		return "", err
+	}
+	if measured != nil {
+		measured(sizeOf(files))
+	}
+	// Where the entry at p goes: inside dst, whatever name the server
+	// sent.
+	local := func(p string) (string, error) {
+		rel := strings.TrimPrefix(p, strings.TrimSuffix(src, "/")+"/")
+		target := filepath.Join(dst, filepath.FromSlash(rel))
+		if !isInside(dst, target) {
+			return "", fmt.Errorf("unsafe name %q", rel)
+		}
+		return target, nil
 	}
 	if err := os.MkdirAll(dst, 0o755); err != nil {
 		return dst, err
 	}
-	return dst, walkRemote(c, src, func(p string, fi fs.FileInfo) error {
-		rel := strings.TrimPrefix(p, strings.TrimSuffix(src, "/")+"/")
-		target := filepath.Join(dst, filepath.FromSlash(rel))
-		if !isInside(dst, target) {
-			return fmt.Errorf("unsafe name %q", rel)
+	for _, d := range dirs {
+		target, err := local(d)
+		if err == nil {
+			err = os.MkdirAll(target, 0o755)
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return err
+		if err != nil {
+			return dst, err
 		}
-		return downloadFile(c, p, target, fi, cnt)
-	})
+	}
+	return dst, eachFile(ctx, stop, files,
+		func(f remoteFile) string { return f.path },
+		func(f remoteFile) int64 { return f.info.Size() },
+		func(f remoteFile) error {
+			target, err := local(f.path)
+			if err != nil {
+				return err
+			}
+			return downloadFile(c, f.path, target, f.info, cnt, os.O_TRUNC)
+		})
 }
 
 // isInside reports whether p is in dir, as a name the server sends must
@@ -356,13 +648,13 @@ func isInside(dir, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 
-func downloadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (err error) {
+func downloadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter, flags int) (err error) {
 	in, err := c.Open(src)
 	if err != nil {
 		return fmt.Errorf("%s: %w", src, err)
 	}
 	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|flags, 0o644)
 	if err != nil {
 		return err
 	}
@@ -374,13 +666,59 @@ func downloadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter)
 			os.Remove(dst)
 		}
 	}()
-	if _, err = in.WriteTo(&countingWriter{w: out, counter: cnt}); err != nil {
+	w := &countingWriter{w: out, counter: cnt}
+	data, whole, err := readSmall(in, fi)
+	switch {
+	case err != nil:
+		return err
+	case whole:
+		_, err = w.Write(data)
+	default:
+		_, err = in.WriteTo(w)
+	}
+	if err != nil {
 		return err
 	}
 	if perm := fi.Mode().Perm(); perm&0o111 != 0 {
 		os.Chmod(dst, 0o755) // keep scripts and programs runnable
 	}
 	return nil
+}
+
+// smallFile is the most a server sends in answer to one read.
+const smallFile = 32 << 10
+
+// readSmall reads a regular file that fits one answer, as fi says, in one
+// round trip: it asks for the bytes and for what follows them at once, in
+// place of the stat, the read and the read that finds the end that
+// File.WriteTo takes. whole is false, for the caller to read the file the
+// long way, when it is not such a file, or is no longer as long as fi
+// says.
+func readSmall(f *sftp.File, fi fs.FileInfo) (data []byte, whole bool, err error) {
+	size := fi.Size()
+	if !fi.Mode().IsRegular() || size > smallFile {
+		return nil, false, nil
+	}
+	ended := make(chan bool, 1)
+	go func() {
+		n, err := f.ReadAt(make([]byte, 1), size)
+		ended <- n == 0 && err == io.EOF
+	}()
+	data = make([]byte, size)
+	var n int
+	if size > 0 {
+		n, err = f.ReadAt(data, 0)
+	}
+	if !<-ended || n != len(data) {
+		if err == io.EOF {
+			err = nil // shorter than it was
+		}
+		return nil, false, err
+	}
+	if err == io.EOF {
+		err = nil
+	}
+	return data, err == nil, err
 }
 
 // IsCanceled reports whether err is a transfer stopped by its context.

@@ -221,31 +221,50 @@ func (a *App) sessionPanel(c *ui.Context) {
 		// keep it on the right row.
 		a.sessList.Selected = &a.active
 		a.sessList.Label = func(i int) string { return listLabel(a.sessions[i]) }
-		a.sessList.Reorder = a.moveSessions
+		// The rows drag themselves, to reorder and to leave the window
+		// (sessiondrag.go), and choose their session as they are clicked.
+		a.startListDrop(len(a.sessions))
+		chosen := -1
 		// A row asks to close its session, which closes once the list is
 		// built: closing it in the row would leave the rows after it to
 		// build with fewer sessions than the list was given.
 		// The same goes for "Close all", in the menu of the list's blank
-		// area: a row has its own menu, so a right click on one never
-		// shows this one.
+		// area, with the Layout page of the options below it: a row has
+		// its own menu, so a right click on one never shows this one.
 		var closing *Session
 		closeAll := false
 		from := a.active
-		ui.List(c, &a.sessList, len(a.sessions), func(i int) {
-			if a.sessionRow(c, a.sessions[i], i == a.active) {
-				closing = a.sessions[i]
+		list := ui.List(c, &a.sessList, len(a.sessions), func(i int) {
+			s := a.sessions[i]
+			row, closed := a.sessionRow(c, s, i == a.active)
+			switch {
+			case closed:
+				closing = s
+			case !s.isPanelTab() && row.Clicked():
+				chosen = i
 			}
+			a.placeRow(row, i)
 		}).Grow(1).Padding(0, 4, 4, 4).ContextMenu(func(m *ui.Menu) {
 			if m.Item(locales.CloseAllSessions()).Danger().Disabled(len(a.sessions) == 0).Chosen() {
 				closeAll = true
 			}
+			m.Separator()
+			a.layoutMenuItem(m)
 		}).Children(func() {
 			if len(a.sessions) == 0 {
 				widgets.Muted(c, locales.NoSessions()).Padding(8, 10)
 			}
 		})
+		if chosen >= 0 {
+			a.chooseRow(c, chosen)
+		}
+		a.takeListDrop(list)
 		a.leavePanelRow(from) // the keys move over a panel row
 		a.renameKey(c)
+		if later := a.afterList; later != nil {
+			a.afterList = nil
+			later()
+		}
 		switch {
 		case closeAll:
 			a.requestCloseAllSessions()
@@ -255,8 +274,9 @@ func (a *App) sessionPanel(c *ui.Context) {
 	})
 }
 
-// sessionCount is the number of sessions, local terminals included, new
-// tabs and panel rows left out.
+// sessionCount is the number of sessions of the main window in use, which
+// its list's header shows: local terminals included, new tabs and panel
+// rows left out.
 func (a *App) sessionCount() int {
 	n := 0
 	for _, s := range a.sessions {
@@ -267,13 +287,15 @@ func (a *App) sessionCount() int {
 	return n
 }
 
-// sessionRow is the tab of s. It reports whether the user closed it.
-func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
+// sessionRow is the tab of s, a session's or a new tab's dragging it
+// (dragRow), or a panel row. It reports whether the user closed it.
+func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element, closed bool) {
 	if s.isPanelTab() {
 		return a.panelRow(c, s)
 	}
-	row := ui.Row(c).Gap(8).Padding(5, 4, 5, 8).Radius(5)
+	row = ui.Row(c).Gap(8).Padding(5, 4, 5, 8).Radius(5)
 	hovered := row.Hovered()
+	a.dragRow(c, row, s, active)
 	if s.isNewTab() {
 		row.ContextMenu(func(m *ui.Menu) {
 			if m.Item(locales.Close()).Danger().Chosen() {
@@ -287,7 +309,7 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 			})
 			closed = rowText(c, locales.NewTab(), locales.NotConnected(), active, hovered) || closed
 		})
-		return closed
+		return row, closed
 	}
 	row.ContextMenu(func(m *ui.Menu) {
 		if m.Item(locales.Reconnect()).Chosen() {
@@ -301,6 +323,8 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 				a.openSessionIn(nil, s.Host)
 			}
 		}
+		a.moveWindowMenu(m, s)
+		m.Separator()
 		if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
 			a.transfers.cancelSession(s)
 			s.stopConnection(true)
@@ -315,11 +339,10 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 			closed = true
 		}
 	})
-	// RowDoubleClicked, not DoubleClicked: that makes this row clickable,
-	// and the press goes to the innermost clickable element, so the
-	// list's row, which chooses the session, would never see a click.
+	// DoubleClicked, not RowDoubleClicked: the row takes the press from
+	// the list's, as it drags its session and chooses it (sessionPanel).
 	renaming := a.renaming(s)
-	if row.RowDoubleClicked() && !renaming && s.status != statusConnected && s.status != statusConnecting {
+	if row.DoubleClicked() && !renaming && s.status != statusConnected && s.status != statusConnecting {
 		a.reconnect(s)
 	}
 	if s.name != "" && !renaming {
@@ -340,7 +363,7 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 		}
 		closed = rowLines(c, name, sub, active, hovered) || closed
 	})
-	return closed
+	return row, closed
 }
 
 // rowText is the name and the line under it of a session row, and its

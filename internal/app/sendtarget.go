@@ -1,7 +1,6 @@
 package app
 
 import (
-	"slices"
 	"strconv"
 
 	"finallyshell/internal/widgets"
@@ -76,7 +75,7 @@ func (a *App) setTarget(m targetMode) {
 // nor a panel row, local terminals included.
 func (a *App) targetSessions() []*Session {
 	var out []*Session
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if !s.isNewTab() {
 			out = append(out, s)
 		}
@@ -155,7 +154,7 @@ func (a *App) sendToTargets(cur *Session, send func(*Session), done func()) bool
 	run := func() {
 		for _, s := range targets {
 			// The question may have shown a while: skip what went.
-			if barLive(s) && slices.Contains(a.sessions, s) {
+			if barLive(s) && a.isOpen(s) {
 				send(s)
 			}
 		}
@@ -297,7 +296,7 @@ func (a *App) pickerRow(c *ui.Context, s *Session) {
 // the sessions it goes to, Send and Cancel.
 func (a *App) sendAskDialog(c *ui.Context) {
 	q := a.sendTo.ask
-	if q == nil || q.in != a.drawing && slices.Contains(a.sessions, q.in) {
+	if q == nil || q.in != a.drawing && a.isOpen(q.in) {
 		return
 	}
 	open := true

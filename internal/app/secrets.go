@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"runtime"
-	"slices"
 	"sync"
 
 	"finallyshell/internal/config"
@@ -258,6 +257,8 @@ func (a *App) readChainSecrets(h *config.Host, then func()) bool {
 			needs = append(needs, n)
 		}
 	}
+	// then goes on in the window that asked, as it opens a session there.
+	then = a.resumeIn(a.mainWin, then)
 	for i, n := range needs {
 		// The reads answer in order: the last one's then runs last.
 		if i == len(needs)-1 {
@@ -274,7 +275,7 @@ func (a *App) readChainSecrets(h *config.Host, then func()) bool {
 // goroutine calls to wait for it, as it connects: "" for a key without
 // one. Else it returns nil.
 func (a *App) storedPassphrase(h *config.Host) func(ctx context.Context) string {
-	if h.Auth != config.AuthKey {
+	if h.Auth != config.AuthKey || h.UsesManagedKey() {
 		return nil
 	}
 	ch := make(chan string, 1)
@@ -453,7 +454,7 @@ func (a *App) loggedIn(h *config.Host) {
 // it logs in, with "Remember password".
 func (a *App) loginFailed(s *Session, err error) {
 	h := s.Host
-	if h == nil || a.pwOpen || !slices.Contains(a.sessions, s) {
+	if h == nil || a.pwOpen || !a.isOpen(s) {
 		return
 	}
 	need := a.refusedSecret(h, err)
@@ -503,6 +504,9 @@ func loginRefused(h *config.Host, err error) bool {
 	case config.AuthAgent:
 		return false // no secret: the agent's keys
 	case config.AuthKey:
+		if h.UsesManagedKey() {
+			return false // its passphrase is kept with it, checked as it was imported
+		}
 		return errors.Is(err, sshx.ErrNeedPassphrase) || errors.Is(err, x509.IncorrectPasswordError)
 	}
 	return errors.Is(err, sshx.ErrNoAuth) || sshx.Classify(err) == "auth"

@@ -813,13 +813,13 @@ func signalErrorText(err error) string {
 // the main window: dialogs calls it.
 func (a *App) signalDialogs(c *ui.Context) {
 	d := a.processes.dlg
-	if d == nil || !a.dialogHere(d.s) && slices.Contains(a.sessions, d.s) {
+	if d == nil || !a.dialogHere(d.s) && a.isOpen(d.s) {
 		return
 	}
 	open := true
 	ui.Modal(c, &open, func() { a.signalDialogView(c, d) })
 	// Closed, or its session is gone.
-	if !open || d.s.status != statusConnected || !slices.Contains(a.sessions, d.s) {
+	if !open || d.s.status != statusConnected || !a.isOpen(d.s) {
 		if a.processes.dlg == d {
 			a.closeSignalDialog()
 		}

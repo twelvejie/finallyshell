@@ -11,6 +11,11 @@ func TestParse(t *testing.T) {
 	if mt != 1000*1024 || mu != 750*1024 || st != 100*1024 || su != 0 {
 		t.Errorf("mem %d %d %d %d", mt, mu, st, su)
 	}
+	// A kernel before 3.14, as on CentOS 6, has no MemAvailable.
+	mt, mu, st, su = parseMem("MemTotal: 1000 kB\nMemFree: 300 kB\nBuffers: 100 kB\nCached: 200 kB\nSwapTotal: 100 kB\nSwapFree: 40 kB\n")
+	if mt != 1000*1024 || mu != 400*1024 || st != 100*1024 || su != 60*1024 {
+		t.Errorf("mem without MemAvailable %d %d %d %d", mt, mu, st, su)
+	}
 	d := parseDisks("Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 1000 400 600 40% /\n")
 	if len(d) != 1 || d[0].Mount != "/" || d[0].Avail != 600*1024 {
 		t.Errorf("disks %+v", d)

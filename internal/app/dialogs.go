@@ -36,15 +36,25 @@ func (a *App) panelDialogs(c *ui.Context) {
 			a.closeFileDialog(d)
 		}
 	}
-	if q := a.replace; q != nil && a.dialogHere(q.sess) {
-		open := true
-		ui.Modal(c, &open, func() { a.replaceView(c, q) })
-		if !open {
-			a.replace = nil
+	if q := a.replace; q != nil {
+		if q.sess.sftp == nil {
+			a.declineReplace(q)
+		} else if a.dialogHere(q.sess) {
+			open := true
+			ui.Modal(c, &open, func() { a.replaceView(c, q) })
+			if !open {
+				a.declineReplace(q)
+			}
 		}
 	}
-	a.approvalDialog(c)     // agents' requests (mcp_run.go)
-	a.agentHostKeyDialog(c) // and their connections' host keys
+	// Agents' requests and their connections' host keys (mcp_run.go), in
+	// the first main window only, the one FocusWindow(WindowMain) brings
+	// up: every main window builds these dialogs.
+	if a.mainWin == a.wins[0] {
+		a.approvalDialog(c)
+		a.agentHostKeyDialog(c)
+	}
+	a.moveReportDialog(c)
 	a.signalDialogs(c)
 	a.sendAskDialog(c)
 	a.traceDialogs(c)
@@ -125,7 +135,7 @@ func (a *App) replaceView(c *ui.Context, q *replaceQuestion) {
 		ui.Text(c, locales.ReplaceBody(q.count, q.dir))
 		ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
 			if ui.Button(c, locales.Cancel()).Clicked() {
-				a.replace = nil
+				a.declineReplace(q)
 			}
 			if ui.PrimaryButton(c, locales.Replace()).Clicked() {
 				a.replace = nil
@@ -133,4 +143,22 @@ func (a *App) replaceView(c *ui.Context, q *replaceQuestion) {
 			}
 		})
 	})
+}
+
+func (a *App) askReplace(q *replaceQuestion) {
+	if a.replace != nil {
+		a.declineReplace(a.replace)
+	}
+	a.replace = q
+}
+
+// declineReplace closes the question q without replacing anything.
+func (a *App) declineReplace(q *replaceQuestion) {
+	if a.replace != q {
+		return
+	}
+	a.replace = nil
+	if q.no != nil {
+		q.no()
+	}
 }

@@ -29,9 +29,11 @@ type pollRun struct {
 	wake   chan struct{} // reads at once, as after a change the user made
 	seen   bool          // drawn since the last stopUnseenPolls
 	// frame is the window that draws it: a panel row's (paneltab.go),
-	// nil for the main window. Each window stops the polls it stopped
+	// nil for a main window, which is win, as it is the main window of a
+	// panel row's session. Each window stops the polls it stopped
 	// drawing, as windows do not draw in step.
 	frame *Session
+	win   *mainWin
 }
 
 // pollRead reads once, on the poll's goroutine, and returns what to do
@@ -59,7 +61,7 @@ func (a *App) keepPolling(p *sessionPoll, s *Session, every time.Duration, newRe
 	if p.run == nil {
 		a.startPoll(p, s.client, every, newRead())
 	}
-	p.run.seen, p.run.frame = true, a.drawing
+	p.run.seen, p.run.frame, p.run.win = true, a.drawing, a.mainWin
 	return true
 }
 
@@ -116,7 +118,7 @@ func (a *App) stopPoll(p *sessionPoll) {
 // panel window's, run it after each frame.
 func (a *App) stopUnseenPolls() {
 	for p := range a.polls {
-		if p.run != nil && p.run.frame != a.drawing {
+		if p.run != nil && (p.run.frame != a.drawing || p.run.win != a.mainWin) {
 			continue
 		}
 		if p.run == nil || !p.run.seen {

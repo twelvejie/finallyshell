@@ -44,20 +44,10 @@ func untilScreen(t *testing.T, p *fakePlatform, s *Session, want string) {
 	})
 }
 
-// headerLocal clicks the session list's Local terminal button.
-func headerLocal(t *testing.T, tt *ui.Tester) {
-	t.Helper()
-	set, ok := tt.Find(locales.Options())
-	if !ok {
-		t.Fatal("no options button")
-	}
-	tt.ClickAt(set.X+set.W+2+set.W/2, set.Y+set.H/2)
-}
-
-// The header's button opens a local terminal at the end of the list and
-// selects it; its program runs, and the row, the monitor and the panel
-// say what it is.
-func TestLocalTerminalFromHeader(t *testing.T) {
+// A local terminal opened in a tab of its own, as Duplicate session opens
+// one, is at the end of the list and selected; its program runs, and the
+// row, the monitor and the panel say what it is.
+func TestLocalTerminalInNewRow(t *testing.T) {
 	a, p, tt := localApp(t, testShell)
 	web := demoSession(a, "web-1", "203.0.113.10")
 	nHosts := len(a.hosts.Live())
@@ -66,11 +56,9 @@ func TestLocalTerminalFromHeader(t *testing.T) {
 	if !tt.HasText(locales.MaximizePanel()) {
 		t.Fatal("a session has no Maximize panel")
 	}
-	if _, ok := tt.Find(locales.LocalTerminal()); !ok {
-		t.Fatalf("no Local terminal button; texts %q", tt.Texts())
-	}
 
-	headerLocal(t, tt)
+	a.openLocal(nil)
+	tt.Frame()
 	if len(a.sessions) != 3 || a.active != 2 {
 		t.Fatalf("%d rows, active %d", len(a.sessions), a.active)
 	}
@@ -98,7 +86,8 @@ func TestLocalTerminalFromHeader(t *testing.T) {
 	// With "Don't select new tabs", it opens without being selected.
 	a.settings.NoAutoSelectTab = true
 	a.active = 1
-	headerLocal(t, tt)
+	a.openLocal(nil)
+	tt.Frame()
 	if len(a.sessions) != 4 || a.active != 1 || !a.sessions[3].isLocal() || a.current() != web {
 		t.Errorf("%d rows, active %d", len(a.sessions), a.active)
 	}
@@ -113,8 +102,6 @@ func TestLocalTerminalFromHeader(t *testing.T) {
 // connecting there does; on the page without hosts too.
 func TestLocalTerminalFromStartPage(t *testing.T) {
 	a, p, tt := localApp(t, testShell)
-	a.setLeftPage(leftConnections) // the header's button is the sessions page's
-	tt.Frame()
 	tab := a.sessions[0]
 	if err := tt.Click(locales.LocalTerminal()); err != nil {
 		t.Fatalf("%v; texts %q", err, tt.Texts())
@@ -131,7 +118,6 @@ func TestLocalTerminalFromStartPage(t *testing.T) {
 	tt2 := ui.NewTester(b.View, 1280, 820)
 	q.tt = tt2
 	t.Cleanup(b.CloseAll)
-	b.setLeftPage(leftConnections)
 	tt2.Frame()
 	if err := tt2.Click(locales.LocalTerminal()); err != nil {
 		t.Fatalf("empty page: %v; texts %q", err, tt2.Texts())
@@ -224,7 +210,7 @@ func TestLocalTerminalPanels(t *testing.T) {
 		{"hidden", "", config.PanelRight, true, false},
 	}
 	for _, l := range layouts {
-		a.bottomSide, a.monitorSide, a.bottomHidden = l.panel, l.mon, l.hidden
+		a.layout, a.bottomHidden = arrangementOf(config.Settings{BottomPanelSide: l.panel, MonitorSide: l.mon}), l.hidden
 		for tab := range len(a.bottomTabs()) {
 			a.bottomTab = tab
 			tt.Frame()
@@ -253,7 +239,7 @@ func TestLocalTerminalPanels(t *testing.T) {
 	}
 	// The queue's actions are its transfers' own: Retry asks web-1, which
 	// has no SFTP, not the local terminal shown, so it stays off.
-	a.bottomSide, a.monitorSide, a.bottomHidden = "", "", false
+	a.layout, a.bottomHidden = defaultArrangement, false
 	a.bottomTab = tabTransfers
 	tt.Frame()
 	if b, ok := tt.AccessByRole(ui.RoleButton, locales.Retry()); !ok || !b.Disabled {
@@ -268,7 +254,7 @@ func TestLocalTerminalPanels(t *testing.T) {
 	}
 
 	// Full screen shows the terminal alone.
-	a.bottomSide, a.monitorSide, a.bottomHidden = "", "", false
+	a.layout, a.bottomHidden = defaultArrangement, false
 	a.setFullScreen(true)
 	tt.Frame()
 	a.setFullScreen(false)

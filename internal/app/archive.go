@@ -2,7 +2,6 @@ package app
 
 import (
 	"errors"
-	"path"
 	"slices"
 	"strings"
 
@@ -28,46 +27,15 @@ func (f *fileState) archivable(names []string) bool {
 	return ok && e.IsDir() && !e.Link
 }
 
-// uploadMenuItems are the menu items that upload into the remote folder
-// dir: files, a folder, or folders as an archive.
-func (a *App) uploadMenuItems(m *ui.Menu, s *Session, dir string) {
-	if m.Item(locales.UploadFiles()).Chosen() {
-		a.pickAndUpload(s, dir, false)
-	}
-	if m.Item(locales.UploadFolder()).Chosen() {
-		a.pickAndUpload(s, dir, true)
-	}
-	if m.Item(locales.UploadAsArchive()).Chosen() {
-		a.pickAndUploadArchive(s, dir)
-	}
-}
-
-// downloadMenuItems are the menu items that download the names chosen in
-// the current folder: to the download folder, to a folder the user
-// chooses, or as an archive.
-func (a *App) downloadMenuItems(m *ui.Menu, s *Session, names []string) {
-	f := &s.files
-	if m.Item(locales.Download()).Disabled(len(names) == 0).Chosen() {
-		a.download(s, names, "")
-	}
-	if m.Item(locales.DownloadTo()).Disabled(len(names) == 0).Chosen() {
-		a.pickAndDownload(s, names)
-	}
-	// Not for a single file, where it gains nothing.
-	if f.archivable(names) && m.Item(locales.DownloadAsArchive()).Chosen() {
-		a.downloadFrom(s, f.cwd, names, "", true)
-	}
-}
-
 // pickAndUploadArchive uploads folders the user chooses into the remote
 // folder dir, as one archive transfer.
 func (a *App) pickAndUploadArchive(s *Session, dir string) {
 	if s.sftp == nil || dir == "" {
 		return
 	}
-	title := locales.ChooseArchiveUpload()
+	title, parent := locales.ChooseArchiveUpload(), a.here()
 	go func() {
-		paths, err := a.plat.OpenFiles(title, true)
+		paths, err := a.plat.OpenFiles(parent, title, true)
 		if err != nil || len(paths) == 0 {
 			return
 		}
@@ -106,7 +74,19 @@ func (t *transferJob) currentLine(c *ui.Context) {
 func transferErrorText(err error) string {
 	var bad *remotefs.WindowsNameError
 	var damaged *remotefs.DamagedArchiveError
+	var unsupported *remotefs.UnsupportedFileError
+	var unsafeName *remotefs.UnsafeClipboardNameError
+	var nameConflict *remotefs.ClipboardNameConflictError
+	var clipboard clipboardWriteError
 	switch {
+	case errors.As(err, &clipboard):
+		return locales.FileCopyClipboardError(clipboard.err.Error())
+	case errors.As(err, &unsupported):
+		return locales.FileCopyUnsupported(unsupported.Path)
+	case errors.As(err, &unsafeName):
+		return locales.FileCopyUnsafeName(unsafeName.Name)
+	case errors.As(err, &nameConflict):
+		return locales.FileCopyNameConflict(nameConflict.Path)
 	case errors.As(err, &damaged):
 		return locales.ArchiveDamaged(damaged.Err.Error())
 	case errors.As(err, &bad):
@@ -146,7 +126,7 @@ func skippedLinesOf(c *ui.Context, s remotefs.SkippedLinks) {
 func (a *App) canRetryOverSFTP(t *transferJob) bool {
 	s := t.sess
 	return t.archive && t.state == transferFailed &&
-		slices.Contains(a.sessions, s) && s.status == statusConnected && s.sftp != nil
+		a.isOpen(s) && s.status == statusConnected && s.sftp != nil
 }
 
 // retryOverSFTP replaces the failed archive transfer t with plain SFTP
@@ -162,13 +142,4 @@ func (a *App) retryOverSFTP(t *transferJob) {
 	for _, src := range t.srcs {
 		a.enqueue(&transferJob{sess: t.sess, sftp: t.sess.sftp, dir: t.dir, src: src, dstDir: t.dstDir})
 	}
-}
-
-// downloadDirArchive downloads the remote folder dir, from the folder
-// tree, as an archive.
-func (a *App) downloadDirArchive(s *Session, dir string) {
-	if dir == "/" || dir == "" {
-		return
-	}
-	a.downloadFrom(s, path.Dir(dir), []string{path.Base(dir)}, "", true)
 }

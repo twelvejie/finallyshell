@@ -9,6 +9,28 @@ import (
 	"github.com/egoist/mygo"
 )
 
+func TestMainWindowOptionsFitsWorkArea(t *testing.T) {
+	for _, tt := range []struct {
+		name          string
+		workArea      mygo.Rectangle
+		size, minSize mygo.Size
+	}{
+		{"1080p at 100%", mygo.Rectangle{Width: 1920, Height: 1032}, mygo.Size{Width: 1280, Height: 820}, mygo.Size{Width: 900, Height: 560}},
+		{"1080p at 150%", mygo.Rectangle{Width: 1280, Height: 672}, mygo.Size{Width: 1279, Height: 671}, mygo.Size{Width: 900, Height: 560}},
+		{"smaller than minimum", mygo.Rectangle{Width: 800, Height: 500}, mygo.Size{Width: 799, Height: 499}, mygo.Size{Width: 799, Height: 499}},
+		{"no work area", mygo.Rectangle{}, mygo.Size{Width: 1280, Height: 820}, mygo.Size{Width: 900, Height: 560}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			opts := mainWindowOptions(tt.workArea)
+			size := mygo.Size{Width: opts.Width, Height: opts.Height}
+			minSize := mygo.Size{Width: opts.MinWidth, Height: opts.MinHeight}
+			if size != tt.size || minSize != tt.minSize {
+				t.Errorf("size = %v, minimum = %v, want %v and %v", size, minSize, tt.size, tt.minSize)
+			}
+		})
+	}
+}
+
 // A dialog is owned by its parent and cannot be minimized; a top-level
 // window, as the file editor's, has no owner, is not modal and can be
 // minimized. Both open centered over the parent.
@@ -60,5 +82,36 @@ func TestBringToFront(t *testing.T) {
 	bringToFront(w)
 	if !slices.Equal(w.calls, []string{"focus"}) {
 		t.Errorf("shown: %v", w.calls)
+	}
+}
+
+// A window opened at a point has its content's corner there, below a
+// title bar as thick as its parent's, and stays on the work area; one
+// that would open at (0, 0), which MyGo centers, opens a DIP lower.
+func TestPlaceAt(t *testing.T) {
+	parent := mygo.Rectangle{X: 100, Y: 100, Width: 1282, Height: 851}
+	content := mygo.Rectangle{X: 101, Y: 130, Width: 1280, Height: 820}
+	work := mygo.Rectangle{X: 0, Y: 25, Width: 1920, Height: 1055}
+	size := mygo.Size{Width: 1280, Height: 820}
+	for _, tt := range []struct {
+		name string
+		at   mygo.Point
+		x, y int
+	}{
+		{"inside", mygo.Point{X: 300, Y: 200}, 299, 170},
+		{"past the right and bottom", mygo.Point{X: 1900, Y: 1000}, 1920 - 1282, 1080 - 851},
+		{"past the left and top", mygo.Point{X: -50, Y: 10}, 0, 25},
+	} {
+		x, y := placeAt(tt.at, size, parent, content, work)
+		if x != tt.x || y != tt.y {
+			t.Errorf("%s: (%d, %d), want (%d, %d)", tt.name, x, y, tt.x, tt.y)
+		}
+	}
+	corner := mygo.Rectangle{Width: 1920, Height: 1040}
+	if x, y := placeAt(mygo.Point{X: -50, Y: -50}, size, parent, content, corner); x != 0 || y != 1 {
+		t.Errorf("at the corner: (%d, %d)", x, y)
+	}
+	if x, y := placeAt(mygo.Point{X: 5000, Y: 300}, size, parent, content, mygo.Rectangle{}); x != 4999 || y != 270 {
+		t.Errorf("no work area: (%d, %d)", x, y)
 	}
 }
