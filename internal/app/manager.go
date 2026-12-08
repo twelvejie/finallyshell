@@ -30,7 +30,10 @@ const WindowManager WindowKind = "manager"
 var managerSpec = WindowSpec{
 	Kind:  WindowManager,
 	Title: locales.ManagerTitle,
-	Width: 900, Height: 640,
+	// Wide enough for the toolbar's buttons, Keys included, with room to
+	// spare for wider fonts (TestManagerToolbarFits): narrower, they go
+	// into its overflow menu.
+	Width: 1000, Height: 640,
 	MinWidth: 680, MinHeight: 420,
 }
 
@@ -75,6 +78,9 @@ type managerState struct {
 	// notice says how the last import went, until the manager closes.
 	notice func() string
 	over   managerItem // the row a drag was over in the last frame
+	// sideW are the folder filter's and the search field's widths last
+	// laid out (manager_toolbar.go).
+	sideW [2]float32
 }
 
 // managerPrompt asks for a name, of a new folder or for a rename.
@@ -105,6 +111,7 @@ func (a *App) openManager() { a.showManager(true) }
 // that its Import is not behind the editor.
 func (a *App) showManager(newHost bool) {
 	m := &a.manager
+	a.managerFrom = a.mainWin // its connections open there
 	if a.windowOpen(WindowManager) {
 		a.plat.FocusWindow(WindowManager)
 		return
@@ -325,7 +332,13 @@ func (a *App) managerView(c *ui.Context) {
 
 func (a *App) managerToolbar(c *ui.Context) {
 	m := &a.manager
-	ui.Row(c).Gap(10).Padding(8, 10).AlignItems(ui.Center).Children(func() {
+	row := ui.Row(c).Gap(10).Padding(8, 10).AlignItems(ui.Center)
+	filterW, searchW := managerSideWidths(row.Bounds().W)
+	if filterW != m.sideW[0] || searchW != m.sideW[1] {
+		m.sideW = [2]float32{filterW, searchW}
+		c.Invalidate() // laid out again with them
+	}
+	row.Children(func() {
 		ui.Toolbar(c, func() {
 			// A tool shows its icon, and short when it is not "".
 			toolText := func(icon, label, short string) ui.Element {
@@ -361,6 +374,9 @@ func (a *App) managerToolbar(c *ui.Context) {
 			if toolText("import", locales.ImportTitle(), locales.Import()).Clicked() {
 				a.openImport()
 			}
+			if toolText("key-round", locales.KeyManagerTitle(), locales.KeyManagerShort()).Clicked() {
+				a.openKeyManager()
+			}
 		}).Label(locales.ManagerTitle()).Grow(1).MinWidth(0)
 		ui.Checkbox(c, &m.showDeleted, locales.ShowDeleted())
 		labels, ids := []string{locales.FilterAll()}, []string{""}
@@ -375,10 +391,10 @@ func (a *App) managerToolbar(c *ui.Context) {
 				chosen = label
 			}
 		}
-		if ui.Select(c, &chosen, labels).Label(locales.FolderFilter()).Width(150).Changed() {
+		if ui.Select(c, &chosen, labels).Label(locales.FolderFilter()).Width(filterW).Changed() {
 			m.filter = ids[max(slices.Index(labels, chosen), 0)]
 		}
-		search := ui.SearchField(c, &m.query).Placeholder(locales.SearchHosts()).Label(locales.SearchHosts()).Width(220)
+		search := ui.SearchField(c, &m.query).Placeholder(locales.SearchHosts()).Label(locales.SearchHosts()).Width(searchW)
 		if search.Changed() {
 			a.searchChanged(m)
 		}
@@ -776,6 +792,15 @@ func (a *App) managerItemMenu(c *ui.Context, m *managerState, menu *ui.Menu, it 
 	if menu.Item(locales.Connect()).Chosen() {
 		do(func() { a.connectFrom(m, h) })
 	}
+	// The connections chosen, when the row is one of them, all in the
+	// one new window.
+	if menu.Item(locales.OpenInNewWindow()).Chosen() {
+		hosts := []*config.Host{h}
+		if len(m.selectedItems()) > 1 && m.selected.Has(it) {
+			hosts = a.selectedHosts(m)
+		}
+		do(func() { a.openFromTree(m, hosts) })
+	}
 	if menu.Item(locales.Edit()).Chosen() {
 		do(func() { a.editFrom(m, h) })
 	}
@@ -870,9 +895,10 @@ func (a *App) editorTree(m *managerState) *managerState {
 	return m
 }
 
-// connectFromManager opens a session to h in the main window, in its new
-// tab when one is selected, and brings the main window forward, closing
-// the manager unless the user keeps it open.
+// connectFromManager opens a session to h in the main window the manager
+// was opened from (connectTarget), in its new tab when one is selected,
+// and brings that window forward, closing the manager unless the user
+// keeps it open.
 func (a *App) connectFromManager(h *config.Host) {
 	if h == nil || h.Deleted() {
 		return
@@ -880,8 +906,29 @@ func (a *App) connectFromManager(h *config.Host) {
 	if !a.settings.KeepManagerOpen {
 		a.closeWindow(WindowManager)
 	}
-	a.openSession(h)
-	a.plat.FocusWindow(WindowMain)
+	w := a.connectTarget()
+	a.in(w, func() { a.openSession(h) })
+	a.plat.FocusWindow(w.kind)
+	a.redraw()
+}
+
+// openFromTree opens sessions to hosts in a new main window, from the
+// tree of m, as its rows' "Open in new window" asks: beside the window
+// the tree is in, or the manager was opened from; the manager closes
+// unless the user keeps it open.
+func (a *App) openFromTree(m *managerState, hosts []*config.Host) {
+	hosts = slices.DeleteFunc(slices.Clone(hosts), (*config.Host).Deleted)
+	if len(hosts) == 0 {
+		return
+	}
+	from := a.mainWin
+	if m.win == WindowManager {
+		from = a.connectTarget()
+		if !a.settings.KeepManagerOpen {
+			a.closeWindow(WindowManager)
+		}
+	}
+	a.openInNewWindow(from, hosts)
 	a.redraw()
 }
 

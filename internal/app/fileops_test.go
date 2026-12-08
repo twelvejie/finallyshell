@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"finallyshell/internal/config"
@@ -44,7 +45,41 @@ func (f *editorFixture) menu(t *testing.T, name string, item ...string) {
 func (f *editorFixture) treeMenu(t *testing.T, p, item string) {
 	t.Helper()
 	f.showInTree(t, p)
-	f.menu(t, filepath.Base(p), item)
+	f.tt.RightClickAt(treeRowCenter(t, f.tt, p))
+	if err := f.tt.ChooseMenuItem(item); err != nil {
+		t.Fatalf("%s: %v; menu %q", p, err, f.tt.Menu())
+	}
+	f.tt.Frame()
+}
+
+// treeRow finds the folder tree's row of dir in the last frame. It
+// matches the row's depth as well as its name, as a folder of the same
+// name elsewhere, such as the computer's own /srv beside a test's
+// <tmp>/srv, can show in the tree too.
+func treeRow(tt *ui.Tester, dir string) (ui.AccessInfo, bool) {
+	dir = filepath.Clean(dir)
+	name, level := filepath.Base(dir), 1
+	if dir != "/" {
+		level += strings.Count(dir, "/")
+	}
+	for _, item := range tt.AccessAll() {
+		if item.Role == ui.RoleTreeItem && item.Name == name && item.Level == level {
+			return item, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
+// treeRowCenter returns where to click the folder tree's row of dir.
+func treeRowCenter(t *testing.T, tt *ui.Tester, dir string) (x, y float32) {
+	t.Helper()
+	row, ok := treeRow(tt, dir)
+	if !ok {
+		t.Fatalf("no tree item for %s; texts %q", dir, tt.Texts())
+	}
+	r := row.Bounds
+	// The context menu is on the folder content after the tree's indentation.
+	return r.X + r.W - 12, r.Y + r.H/2
 }
 
 func (f *editorFixture) showInTree(t *testing.T, p string) {
@@ -382,7 +417,8 @@ func TestFileOpsInTree(t *testing.T) {
 	if !f.exists("service/cache") || f.exists("srv") || s.files.cwd != docs {
 		t.Fatalf("service/cache %v, srv %v; cwd %s", f.exists("service/cache"), f.exists("srv"), s.files.cwd)
 	}
-	if !tt.HasText("service") || tt.HasText("srv") {
+	_, renamed := treeRow(tt, filepath.Join(f.dir, "service"))
+	if _, old := treeRow(tt, filepath.Join(f.dir, "srv")); !renamed || old {
 		t.Errorf("the tree: texts %q", tt.Texts())
 	}
 
@@ -426,7 +462,7 @@ func TestFileOpsInTree(t *testing.T) {
 
 	// The root has no Rename or Delete.
 	f.showInTree(t, "/")
-	tt.RightClickAt(rowCenter(t, tt, "/"))
+	tt.RightClickAt(treeRowCenter(t, tt, "/"))
 	if menu := tt.Menu(); slices.Contains(menu, locales.Rename()) || slices.Contains(menu, locales.Delete()) || !slices.Contains(menu, locales.NewFolder()) {
 		t.Errorf("menu of /: %q", menu)
 	}

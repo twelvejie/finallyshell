@@ -128,7 +128,8 @@ func proxyNeed(x, h *config.Host) *secretNeed {
 // chainSecrets are the secrets connecting to h takes, in the order they
 // are on the way: h's password or its key's passphrase, its proxy's
 // password, then those of its jump hosts and their proxies. A host that
-// logs in with an SSH agent takes none of its own; a jump host that is
+// logs in with an SSH agent, or a key of the key manager, takes none of
+// its own; a jump host that is
 // missing or loops takes none: connecting says so.
 func (a *App) chainSecrets(h *config.Host) []*secretNeed {
 	hosts := []*config.Host{h}
@@ -137,7 +138,8 @@ func (a *App) chainSecrets(h *config.Host) []*secretNeed {
 	}
 	var needs []*secretNeed
 	for _, x := range hosts {
-		if x.Auth != config.AuthAgent {
+		// A key of the key manager keeps its passphrase with it.
+		if x.Auth != config.AuthAgent && !x.UsesManagedKey() {
 			needs = append(needs, loginNeed(x, h))
 		}
 		if usesProxyPassword(x) {

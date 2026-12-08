@@ -345,9 +345,11 @@ tools/screenshots/   regenerates the README screenshots in docs/screenshots/ fro
 internal/
   agent/             the MCP server for coding agents: server.go is JSON-RPC and MCP (initialize, tools/list, tools/call) and the tool registry the tool files register on; socket.go listens on agent.sock (mode 0600, the peer checked to be the same user by peer_linux.go and peer_bsd.go); relay.go is `finallyshell mcp`, passing stdio to the app; host.go is what an agent may know of a host (Host, with no field for a secret), finding one and its ssh_config block; tools_hosts.go registers list_hosts, get_host, export_ssh_config and finallyshell://hosts; tools_run.go is run_command, the Approver it asks and Allowances (allowed for an hour or always); activity.go is the activity log (Record, For, its file, the copy a sync takes without output) and get_activity, log_activity; Server.Activity records every approved action; internal/app/agents_tab.go is the Agents tab; cloudsync/activity.go and named.go sync it in its own file beside the sync file; tools_metrics.go is get_metrics, from a session's monitor or monitor.Sample (sample.go: the stats script twice, a second apart) as internal/app/mcp_metrics.go supplies them; tools_manage.go is add_host, update_host, remove_host, the tunnels' and the quick commands' tools, through the Manager interface that internal/app/mcp_manage.go implements on the UI thread with the editor's, the manager's and the Tunnels tab's paths; internal/app/mcp_run.go is the approval window, running over a session's or its own connection, and the host key question of those; internal/app/mcp.go starts it and is Options › MCP
   config/            reading and writing hosts and folders (hosts.json) and settings, the background image copy, the config directory; proxy.go is the proxy settings and the jump host chain (finding loops); tunnels.go is the tunnel settings; keys.go is what Backspace and Delete send; sync.go is the Sync page's settings, which settings are synced, sync-state.json and the copy of hosts.json before a sync; history.go is the command bar's history files and reading bash's and zsh's history files; quickcommands.go is the Commands tab's quickcommands.json; cmdeditor.go is the command editor's commandeditor.txt; localshell.go splits the local terminal program (localShell) into words
+  config/            reading and writing hosts and folders (hosts.json) and settings, the background image copy, the config directory; proxy.go is the proxy settings and the jump host chain (finding loops); tunnels.go is the tunnel settings; keys.go is what Backspace and Delete send; sshkeys.go is the key manager's keys.json; sync.go is the Sync page's settings, which settings are synced, sync-state.json and the copy of hosts.json before a sync; history.go is the command bar's history files and reading bash's and zsh's history files; quickcommands.go is the Commands tab's quickcommands.json; cmdeditor.go is the command editor's commandeditor.txt; localshell.go splits the local terminal program (localShell) into words
   cloudsync/         sync through the user's own storage: crypto.go encrypts the file (Argon2id, AES-256-GCM), merge.go merges three ways, sync.go reads, merges and writes it (retrying on a conflict); gist.go, webdav.go and s3.go are the services (s3.go signs with SigV4 by hand), remotehttp.go their shared HTTP code
   importer/          reads other clients' connections: importer.go is the list of sources (readers), the entries and problems they read, the text decoder (UTF-8, UTF-16, GB18030), finding duplicates and importing by folder; finalshell.go finds FinalShell's folder and reads the connections and folders in conn; xshell.go finds Xshell's Sessions folder and reads its .xsh files and .xts exports; securecrt.go finds SecureCRT's config folder and reads the .ini files of its Sessions folder; mobaxterm.go finds MobaXterm.ini and reads its bookmark sections, and .mxtsessions and .moba exports; sshconfig.go reads OpenSSH's ~/.ssh/config (Host blocks and patterns, Include, ProxyJump); table.go reads a server list in a CSV file, or the first sheet of an .xlsx with xlsx.go, a reader of its own (archive/zip and encoding/xml, with limits against zip bombs); testdata has made-up samples
-  sshx/              SSH connection, authentication, known_hosts, the Conn the terminal uses; proxy.go connects through SOCKS5, HTTP CONNECT and jump hosts; forward.go is port forwarding (-L/-R/-D) and the SOCKS5 server
+  sshx/              SSH connection, authentication, known_hosts, the Conn the terminal uses; proxy.go connects through SOCKS5, HTTP CONNECT and jump hosts; forward.go is port forwarding (-L/-R/-D) and the SOCKS5 server; keyinfo.go tells a private key's type, length and fingerprint, and refuses public keys and other files
+  keystore/          the key manager's keys in the credential store, split over entries of at most 2,048 bytes with a manifest written last (see configuration.md, Keys of the key manager)
   termenc/           converting a terminal's connection between the server's encoding (GBK, Big5, ...) and the UTF-8 the terminal reads
   sshtest/           in-process SSH server for tests: password login, an empty shell that keeps what it reads, port forwarding, a MaxSessions limit; StartSFTP also serves SFTP (the local file system)
   monitor/           collecting and parsing server status; net.go is every network interface's speeds and history, and the sum of those chosen; netstat.go is the Network tab's sockets (ss, or /proc/net and /proc/<pid>/fd), their rates and rows; trace.go is trace route over an exec channel (NextTrace's RAW output, traceroute, tracepath); shelldir.go reads a shell of a connection from /proc (which one, of a connection with several, its ShellPick says): its folder and the program in its foreground; agents.go tells the coding agent a program is
@@ -357,9 +359,14 @@ internal/
   fileicons/         VS Code file icon themes: reading VSIX files and extension folders, finding icons by name, font conversion, installing and finding installed themes; bundled/ has the built-in Material and Seti, languages_gen.go is VS Code's language table, internal/gen generates them
   widgets/           small reusable widgets: icon buttons, usage bars, line charts, form rows, side navigation with pages (nav.go)
   app/               UI and state
-    app.go           App state, overall layout, opening and closing sessions
+    app.go           App state, opening and closing sessions
+    layout.go        the main window's layout model: the movable blocks, the places each may take, moving one (swap, then the first free place), the presets, reading it from the settings and older files
+    layoutview.go    the main window built from that layout: the columns, the terminal and the place under it, the least sizes, fitting the columns into a narrow window
+    rightcolumn.go   the column on the terminal's right: its width, the panel hidden there, the context menus' moves to the right and back
+    options_layout.go the Layout page of the options: the thumbnail and its drag, the selects, the presets, Restore defaults
     session.go       one session: connection, terminal, monitor, SFTP; translating error messages
     sidebar.go       left side: monitor panel, vertical session list
+    sessiondrag.go   dragging a session row: reordering the list with its line, and out of the window into another main window or a new one
     conntree.go      the left panel's Connections page: the switch between its pages, the connection manager's tree in one column, the folders kept open
     paneltab.go      the bottom panel maximized in place of the terminal, or in a window of its own with a row in the list, sharing the session's connection (connSession)
     local.go         local terminals: a tab running a program on this computer (no Host), opening and starting it, what the monitor and the panel's pages show for it, its option
@@ -416,6 +423,11 @@ internal/
     options_font.go, options_colors.go, options_background.go
                      the Terminal › Font, Color scheme and Background image pages and their previews
     editor.go        connection editor window: a.newConnection(), a.editConnection(h), validation and saving
+    editor_keys.go   the editor's Key select: a key of the key manager, "Key file", a key this computer does not have
+    manager_toolbar.go the connection manager's toolbar: the folder filter and the search field give way, from the buttons' measured width, before a button goes into the overflow menu
+    keymanager.go    the key manager window: the list, the detail line, deleting a key
+    keyimport.go     the key manager's Import key and Edit key dialog: reading the file, the checks, writing the store and keys.json
+    sshkeys.go       the key manager's keys: the hosts using one, reading them off the UI thread as a session connects, the missing-key errors
     editor_proxy.go  the Proxy page of the connection editor
     editor_tunnels.go the Tunnels page of the connection editor: the table and the add/edit dialog
     proxy.go         connecting through proxies and jump hosts: dial options, the passwords to ask for before connecting, translating each hop's errors
@@ -424,6 +436,7 @@ internal/
     secrets.go       remembering passwords: credential store keys, the background read/write queue, "Remember password", the password prompt, passwords on permanent delete and duplicate
     closing.go       what closing the main window and quitting do: hiding to the tray, asking first
     windows.go       child windows: opening, focusing and closing by kind, redrawing every window
+    mainwin.go       the state of one main window (mainWin: its sessions, the row selected, the left panel's page, the bottom panel's tab, its dialogs), which App embeds for the window in use: a.in(w, fn), inWindowOf(s, fn), everySession, isOpen; the main windows after the first, moving a session between windows, "Open in new window"
     format.go        formatting sizes, speeds and latency
 ```
 
@@ -439,7 +452,10 @@ are currently the Options window, the connection manager, the connection
 editor and the "Import connections" window. All are child windows of the
 main window, except the connection editor and the import window when
 opened from the connection manager: those are modal child windows of the
-connection manager, as in FinalShell. The file editor and a panel's window
+connection manager, as in FinalShell. The key manager is a modal child
+window of the connection manager too, and its "Import key" / "Edit key"
+dialog a modal child window of the key manager (680×470 and 560×430, so
+each sheet fits in its parent on macOS). The file editor and a panel's window
 open through the same code but are top-level windows (`TopLevel`, below),
 as one works in them for long. As a result:
 
@@ -447,7 +463,7 @@ as one works in them for long. As a result:
   connection manager and does not block the main window. A sheet has no
   title bar, so on macOS modal windows show their title ("Edit connection"
   or "New connection") at the top of the window (`sheets` in
-  `windows.go`). The connection manager is 900×640 by default, larger than
+  `windows.go`). The connection manager is 1000×640 by default, larger than
   the editor, so the sheet fits.
 - On Windows only the connection manager is disabled; the main window can
   still be used.
@@ -467,7 +483,7 @@ How child windows work:
   `a.openWindow(spec, view)` brings it to the front if it is already open.
   `WindowSpec` gives the title (a function from locales, fetched again when
   the language changes), the content size, the minimum size, the parent
-  window (the main window by default) and whether it is modal.
+  window (by default the main window that asked) and whether it is modal.
   `TopLevel` makes it a window beside the main one instead of a child: no
   owner, not modal, minimizable, and whichever window is clicked comes to
   the front. The file editor and the panels' windows are top-level; their
@@ -483,6 +499,53 @@ How child windows work:
   about unsaved changes); the app closing a window itself does not ask.
   `Closed` is called after the window has closed. When the title changes
   (the editor switches tabs), call `Platform.RetitleWindow`.
+- The state of a main window is a `mainWin` (`mainwin.go`), and `App` embeds
+  the one in use: `a.sessions`, `a.active`, `a.bottomTab` and the rest are
+  those of the window whose view is being built (`viewOf`), and outside a
+  view the first window's. Code that is not a main window's view and
+  changes what a window shows for a session, as what a goroutine posts,
+  runs with `a.inWindowOf(s, fn)`; what means every session goes over
+  `a.everySession()`, and "is it still open" is `a.isOpen(s)`, never
+  `slices.Contains(a.sessions, s)`.
+- The main windows after the first (`openMainWindow`) open through
+  `openWindow` too, as top-level windows of a kind each (`main:1`,
+  `main:2`, …, `mainWin.kind`; the first's is `WindowMain`), with
+  `OwnKeys`, so that Escape and the close-tab key stay the view's;
+  `Main`, which the platform hides to the tray with the first window and
+  shows again with it (`closeWindows` leaves them open); and `Cascade`,
+  which opens them offset from the window they came from rather than
+  centered over it. A window opened with no `Parent` opens over the main
+  window in use, the one that asked; `a.here()` is the window whose view
+  is being built, a panel window's included, for file choosers and
+  `Confirmation.Parent`. Their `CloseRequested` asks as "Close all"
+  does, `Closed` closes their rows and drops the `mainWin` from
+  `a.wins`, and `closeIfEmpty` closes one whose last row closed or moved
+  away. `moveToWindow` moves a session and its panel row between
+  windows: the terminal is not tied to a window, so its view simply
+  builds in the other. Full screen is per window: the platform's
+  `SetFullScreen` takes the window's kind. The per-frame work in
+  `buildMain` (saving the layout and the command editor's text, sync)
+  runs in each window's frames; each of them does nothing until its
+  time comes, so that more windows do it no more often.
+- The session list drags its rows itself (`sessiondrag.go`), not with
+  `ListState.Reorder`, which tells the app nothing of a row let go past
+  the window's edge: a session row is a `Drag` source of a
+  `sessionDrag`, the list is its `Drop` target and works out the place
+  from the rows' bounds, the rows paint the line where it would go, and
+  MyGo scrolls the list near its edges as it does any scroll container.
+  The row then takes the press, so it chooses its session on a click
+  itself (`chooseRow`) and reconnects on `DoubleClicked`. A row let go
+  over nothing reports where (`DragMissed`, in the window's
+  coordinates); `dropOutside` adds the window's
+  `Platform.WindowBounds` to get the point on the screen, asks the main
+  windows in `Platform.WindowOrder` (front first: the one focused last,
+  as no system tells the order) which holds it, and moves the session
+  there with `moveToWindow`, or to a new window opened at the point
+  (`WindowSpec.At`, which the platform keeps on the display's work area
+  with `placeAt`), once the list is built (`a.afterList`). Under
+  Wayland `WindowBounds` tells nothing, and a row let go outside the
+  window opens a new window that the system places. In tests,
+  `fakePlatform`'s `place` puts a window on the screen.
 - All windows share one `App`, and all run on the UI thread. A window is
   redrawn only after its own input. After changing state that other
   windows also show (saved hosts, settings), call `a.redraw()` to redraw

@@ -7,6 +7,7 @@ import (
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -111,7 +112,10 @@ func (a *App) lookFooter(c *ui.Context, note string, reset func(), defaults bool
 // settings set: a prompt, a listing in color, and code that ligatures
 // join, on the background; with palette, the theme's 16 colors under it.
 func (a *App) lookPreview(c *ui.Context, palette bool) {
-	th := a.termColors()
+	a.lookPreviewTheme(c, palette, a.termColors())
+}
+
+func (a *App) lookPreviewTheme(c *ui.Context, palette bool, th *terminal.Theme) {
 	f := a.termFont
 	fg, pal := th.Foreground, th.Palette
 	weight := orDefault(f.Weight, 400)
@@ -128,7 +132,7 @@ func (a *App) lookPreview(c *ui.Context, palette bool) {
 		{{Text: "tester@web-1", Color: pal[10], Weight: bold}, {Text: ":", Color: fg}, {Text: "~/deploy", Color: pal[12], Weight: bold}, {Text: "$ ", Color: fg}, {Text: "█", Color: orDefault(th.Cursor, fg)}},
 	}
 	ui.Text(c, locales.LookPreview()).Bold().Padding(6, 0, 0, 0)
-	a.terminalBackdrop(c, 6).Padding(8, 10).Children(func() {
+	a.terminalBackdropColor(c, 6, th.Background).Border(1, theme.Border).Padding(8, 10).Children(func() {
 		ui.Column(c).Gap(10).Children(func() {
 			ui.Column(c).Children(func() {
 				for _, l := range lines {

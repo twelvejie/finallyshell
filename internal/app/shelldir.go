@@ -59,7 +59,7 @@ var readShellState = monitor.ShellState
 // stop a program (agentWatch.wake), it reads as shellDirReads says, and,
 // while the tab shows an agent, every agentPoll, so that the agent goes
 // when it ends by itself.
-func (a *App) startShellDir(ctx context.Context, s *Session, p *pane, client *ssh.Client, term *terminal.Terminal, probe bool) {
+func (a *App) startShellDir(ctx context.Context, s *Session, p *pane, client *ssh.Client, term *terminal.Terminal, probe, followInitialDir bool) {
 	wake := make(chan struct{}, 1)
 	w := &agentWatch{wake: make(chan struct{}, 1)}
 	w.on.Store(!a.settings.NoAgentIcons)
@@ -123,13 +123,13 @@ func (a *App) startShellDir(ctx context.Context, s *Session, p *pane, client *ss
 	// The first reads, as the shell starts, are where it is before any
 	// command, from which a command that keeps it is told apart: without
 	// them, the first command's read would always be a change, and take
-	// the panel from a folder the user browsed to. They don't move the
-	// panel, which the user may be browsing already.
+	// the panel from a folder the user browsed to. When a login command
+	// runs, the first reads can already reflect a directory it changed.
 	wake <- struct{}{}
 	shellFollowers.Add(1) // here, so that it counts from the start
 	go func() {
 		defer shellFollowers.Add(-1)
-		baseline, agent := true, false
+		baseline, agent := !followInitialDir, false
 		for {
 			// While the tab shows an agent, it reads again now and then.
 			var tick *time.Timer

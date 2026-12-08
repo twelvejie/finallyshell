@@ -2,6 +2,50 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.7.0
+
+### English
+
+- This version brings in the official Finallyshell 0.6.0, which TooonyChen released after this fork's 0.6.0, with its own version number. Everything below up to the MCP item is upstream's: this fork never released them on their own.
+- Folders of many small files upload and download far faster: up to 64 of a folder's files go at once, and a small file takes three round trips. Over a link with a 30 ms round trip, 2,000 small files take about 3 seconds each way instead of minutes. Copying remote files to the clipboard is as fast. A downloaded folder now includes its empty folders.
+- Open sessions in more than one window: "Move to new window" and "Move to window" in a session row's menu, "Open in new window" in a saved connection's menu, or drag a session's row out of the window to make a new one, or onto another window to move it there. Each window has its own session list.
+- Key manager: the "Keys" button in the connection manager imports a private key once, with its passphrase, into the system's credential store. Connections then choose the key by name, and the key file is no longer needed.
+- Arrange the main window on the new Options › General › Layout page: put the server monitor, the session list and the bottom panel at the top or bottom of the left or right column, or under the terminal, by dragging them in a thumbnail or choosing a preset.
+- Terminal colors can follow the window's appearance: "Follow interface appearance" in Options › Terminal › Color scheme, with one scheme for light and one for dark. It is off by default.
+- Login command: in the connection editor's Advanced section, choose a saved quick command to run in the first terminal after each login.
+- Copy remote files to the system clipboard: select files or folders in the file table and choose Copy, or press Ctrl+C (Cmd+C on macOS), then paste them in your file manager once the copy has finished.
+- Upload from the clipboard: copy files or folders in your file manager, then choose Paste in the file table's context menu or press Ctrl+V (Cmd+V on macOS).
+- Move files and folders on the server by dragging them onto a folder in the file table or the folder tree.
+- Customize the file panel's context menus in Options › File manager › Context menus: reorder, show or hide the actions and separators of the file list's and the folder tree's menus, with Restore defaults.
+- Optional breadcrumbs in the file panel's path bar: Options › File manager › Path bar style. Click a folder of the path to go there; the pencil opens a field to type or paste a path.
+- Optional "Fast Delete (rm)" in Options › File manager: the Delete menu then offers Regular Delete and Fast Delete (rm), which removes many files and folders quickly by running `rm` on the server. It asks first unless "Confirm before fast deletion" is unchecked.
+- The session list header's button now opens the connection manager; a local terminal still opens from the start page.
+- The server monitor shows the real memory usage on old kernels (CentOS 6), where it always showed 100%.
+- Windows: the window no longer opens with its title bar above the screen on displays scaled to 150%.
+- Updated the UI library, MyGo, to v0.11.1.
+- MCP and the key manager: a host that logs in with a key of the key manager runs agents' commands and gives its load with that key, read from the credential store, as a session does; `list_hosts` and `get_host` show the key's name (`key`, never the key), the new read-only tool `list_keys` lists the key manager's keys and how many hosts use each, and `add_host` and `update_host` take a key by name (`key`, in place of `keyFile`). Agents' commands and their activity work with sessions in any main window, and their approval window shows in the first one.
+
+### 简体中文
+
+- 这个版本合进了官方 Finallyshell 0.6.0。官方的 0.6.0 是 TooonyChen 在这个分支的 0.6.0 之后发布的，版本号相同但内容不同。下面直到 MCP 那一条，都是官方 0.6.0 的内容，这个分支此前没有单独发布过。
+- 小文件很多的文件夹上传和下载快了很多：文件夹里的文件最多 64 个同时传，小文件只要三次往返。在往返 30 毫秒的线路上，2000 个小文件上传和下载各约 3 秒，以前要几分钟。把远程文件复制到剪贴板也一样快。下载的文件夹现在包括其中的空文件夹。
+- 会话可以放在多个窗口里：会话右键菜单的“移到新窗口”和“移到窗口”，已保存连接右键菜单的“在新窗口打开”；也可以把会话拖出窗口变成新窗口，或拖到另一个窗口上移过去。每个窗口有自己的会话列表。
+- 密钥管理：连接管理器里的“密钥管理”按钮把私钥连同它的密码短语一次导入系统的凭据存储，之后连接按名称选用密钥，不再需要密钥文件。
+- 新增“选项 › 常规 › 布局”页，用来安排主窗口：服务器监控、会话列表和底部面板可以放在左栏或右栏的上方或下方，或终端下面；在缩略图里拖动，或选一个预设。
+- 终端配色可以跟随窗口的外观：“选项 › 终端 › 配色”里的“跟随界面外观”，浅色和深色各选一个配色。默认关闭。
+- 登录命令：在连接编辑器的高级部分选一个已保存的快捷命令，每次登录后在第一个终端里运行。
+- 把远程文件复制到系统剪贴板：在文件表格里选中文件或文件夹，选“复制”，或按 Ctrl+C（macOS 上是 Cmd+C），复制完成后就可以粘贴到文件管理器里。
+- 从剪贴板上传：在文件管理器里复制文件或文件夹，再在文件表格的右键菜单里选“粘贴”，或按 Ctrl+V（macOS 上是 Cmd+V）。
+- 把文件和文件夹拖到文件表格或目录树的某个文件夹上，就能在服务器上移动它们。
+- 文件面板的右键菜单可以自定义：在“选项 › 文件管理 › SFTP 右键菜单”里调整文件列表和目录树菜单中各项操作和分隔线的顺序，显示或隐藏它们，也可以恢复默认。
+- 文件面板的地址栏可以改用面包屑：“选项 › 文件管理 › 地址栏样式”。点路径中的某个文件夹直接过去；点铅笔可以输入或粘贴路径。
+- “选项 › 文件管理”里新增可选的“快速删除（rm）”：开启后删除菜单提供“普通删除”和“快速删除（rm）”，后者在服务器上运行 `rm`，删除大量文件和文件夹很快。除非取消勾选“快速删除前确认”，删除前会先问。
+- 会话列表标题栏的按钮现在打开连接管理器；本地终端仍然可以从起始页打开。
+- 服务器监控在旧内核（CentOS 6）上显示真实的内存用量，以前总是显示 100%。
+- Windows：在缩放 150% 的显示器上，窗口打开时标题栏不再跑到屏幕上方。
+- 界面库 MyGo 更新到 v0.11.1。
+- MCP 支持密钥管理：使用密钥管理里密钥的主机，智能体运行命令和读取负载时会像会话一样从凭据存储读取密钥；`list_hosts` 和 `get_host` 显示密钥的名字（`key`，从不返回密钥本身），新增只读工具 `list_keys` 列出密钥管理里的密钥以及有几台主机在用，`add_host` 和 `update_host` 可以用 `key` 按名字选密钥，代替 `keyFile`。智能体的命令和活动记录可以用于任意主窗口里的会话，审批窗口在第一个主窗口弹出。
+
 ## 0.6.0
 
 ### English

@@ -36,7 +36,32 @@ func matchingThemes(query string) []string {
 // choose from, each with its colors, over a preview of the one chosen.
 func (a *App) colorsPage(c *ui.Context) {
 	st := &a.look
-	current := themeName(a.settings)
+	if !st.themeTargetSet {
+		st.themeDark, st.themeTargetSet = c.Theme().Dark, true
+	}
+	follow := a.settings.TermFollowAppearance
+	if ui.Checkbox(c, &follow, locales.TermFollowAppearance()).Changed() {
+		a.changeTerminalSettings(func() { a.settings.TermFollowAppearance = follow })
+		st.themeDark, st.themeScrolled = c.Theme().Dark, false
+	}
+	if follow {
+		chosen := st.themeDark
+		ui.RadioGroup(c, func() {
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+				ui.Radio(c, &chosen, false, locales.TermLightTheme())
+				widgets.Muted(c, themeNameFor(a.settings, false)).SingleLine().Ellipsis("…").MinWidth(0)
+			})
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+				ui.Radio(c, &chosen, true, locales.TermDarkTheme())
+				widgets.Muted(c, themeNameFor(a.settings, true)).SingleLine().Ellipsis("…").MinWidth(0)
+			})
+		}).Gap(6).Label(locales.OptionsColorScheme())
+		if chosen != st.themeDark {
+			st.themeDark, st.themeScrolled = chosen, false
+		}
+		widgets.Muted(c, locales.TermFollowAppearanceNote()).FontSize(12)
+	}
+	current := themeNameFor(a.settings, st.themeDark)
 	ui.SearchField(c, &st.themeQuery).Placeholder(locales.SearchThemes()).Label(locales.SearchThemes()).Width(280)
 	names := matchingThemes(st.themeQuery)
 	row := slices.Index(names, current)
@@ -49,7 +74,7 @@ func (a *App) colorsPage(c *ui.Context) {
 	st.themeList.Label = func(i int) string { return names[i] }
 	ui.Column(c).Height(184).Border(1, theme.Border).Radius(6).Clip().Children(func() {
 		ui.List(c, &st.themeList, len(names), func(i int) {
-			a.themeRow(c, names[i], i == row)
+			a.themeRow(c, names[i], i == row, follow && !st.themeDark)
 		}).Grow(1).Padding(4).Label(locales.OptionsColorScheme()).Children(func() {
 			if len(names) == 0 {
 				widgets.Muted(c, locales.NoMatchingThemes()).Padding(12, 10)
@@ -58,22 +83,43 @@ func (a *App) colorsPage(c *ui.Context) {
 	})
 	if row >= 0 && row < len(names) && names[row] != current {
 		name := names[row]
-		a.changeTerminalSettings(func() { a.settings.TermTheme = orZero(name, config.DefaultTermTheme) })
+		a.changeTerminalSettings(func() {
+			switch {
+			case !follow:
+				a.settings.TermTheme = orZero(name, config.DefaultTermTheme)
+			case st.themeDark:
+				a.settings.TermDarkTheme = orZero(name, config.DefaultTermTheme)
+			default:
+				a.settings.TermLightTheme = orZero(name, config.DefaultTermLightTheme)
+			}
+		})
 	}
-	a.lookPreview(c, true)
-	a.lookFooter(c, locales.ThemesSource(), func() { a.settings.TermTheme = "" }, a.settings.TermTheme == "")
+	preview := a.termColors()
+	if follow {
+		preview = a.termColorsFor(st.themeDark)
+	}
+	a.lookPreviewTheme(c, true, preview)
+	a.lookFooter(c, locales.ThemesSource(), func() {
+		a.settings.TermTheme, a.settings.TermLightTheme, a.settings.TermDarkTheme = "", "", ""
+		a.settings.TermFollowAppearance = false
+		st.themeScrolled = false
+	}, !follow && a.settings.TermTheme == "" && a.settings.TermLightTheme == "" && a.settings.TermDarkTheme == "")
 }
 
 // themeRow is the row of the theme name in the list: its name, and its
 // background with its first eight colors.
-func (a *App) themeRow(c *ui.Context, name string, chosen bool) {
+func (a *App) themeRow(c *ui.Context, name string, chosen, light bool) {
 	color := theme.Text
 	if chosen {
 		color = theme.AccentText
 	}
 	ui.Row(c).Gap(10).Padding(4, 8).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, name).SingleLine().TextColor(color).Grow(1).MinWidth(0)
-		if name == config.DefaultTermTheme {
+		def := config.DefaultTermTheme
+		if light {
+			def = config.DefaultTermLightTheme
+		}
+		if name == def {
 			ui.Text(c, locales.ThemeDefault()).FontSize(11).TextColor(color.Alpha(0.75))
 		}
 		th := a.cachedTheme(name)

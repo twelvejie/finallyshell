@@ -38,7 +38,7 @@ func TestPanelOnRight(t *testing.T) {
 	p.until(t, "the processes", func() bool { return a.current().procs.loaded })
 	moveRight(t, tt)
 	if !a.panelOnRight() || config.LoadSettings().BottomPanelSide != config.PanelRight {
-		t.Fatalf("side %q, saved %q", a.bottomSide, config.LoadSettings().BottomPanelSide)
+		t.Fatalf("side %q, saved %q", a.layout[blockPanel], config.LoadSettings().BottomPanelSide)
 	}
 	left := winW - a.rightWidth
 	r, ok := tt.Find(locales.TabFiles())
@@ -84,7 +84,7 @@ func TestPanelOnRight(t *testing.T) {
 	}
 	tt.Frame()
 	if a.panelOnRight() || config.LoadSettings().BottomPanelSide != "" {
-		t.Fatalf("side %q, saved %q", a.bottomSide, config.LoadSettings().BottomPanelSide)
+		t.Fatalf("side %q, saved %q", a.layout[blockPanel], config.LoadSettings().BottomPanelSide)
 	}
 	if r, ok := tt.Find(locales.TabFiles()); !ok || r.X > left || r.Y < 300 {
 		t.Errorf("Files tab back at %+v, %v", r, ok)
@@ -128,13 +128,13 @@ func TestRightPanelWidth(t *testing.T) {
 
 	// The terminal keeps its least width, and the column its own.
 	drag(-2000)
-	if room := winW - a.sideWidth - 1; a.rightWidth > room-rightLimits.second+0.5 {
-		t.Errorf("width %v leaves the terminal less than %v", a.rightWidth, rightLimits.second)
+	if room := winW - a.sideWidth - 1; a.rightWidth > room-terminalMinWidth+0.5 {
+		t.Errorf("width %v leaves the terminal less than %v", a.rightWidth, terminalMinWidth)
 	}
 	saveShot(t, tt, "panel-right-widest-en.png")
 	drag(2000)
-	if a.rightWidth != rightLimits.first {
-		t.Errorf("width %v, want the least, %v", a.rightWidth, rightLimits.first)
+	if a.rightWidth != panelColumnMinWidth {
+		t.Errorf("width %v, want the least, %v", a.rightWidth, panelColumnMinWidth)
 	}
 	saveShot(t, tt, "panel-right-narrowest-en.png")
 
@@ -214,7 +214,7 @@ func TestPanelHiddenOnRight(t *testing.T) {
 	}
 	tt.Frame()
 	if a.bottomHidden || a.bottomTab != tabProcesses || !a.panelOnRight() {
-		t.Errorf("after the monitor's click: hidden %v, tab %d, side %q", a.bottomHidden, a.bottomTab, a.bottomSide)
+		t.Errorf("after the monitor's click: hidden %v, tab %d, side %q", a.bottomHidden, a.bottomTab, a.layout[blockPanel])
 	}
 
 	// The strip's menu moves the hidden panel to the bottom, still
@@ -229,7 +229,7 @@ func TestPanelHiddenOnRight(t *testing.T) {
 	}
 	tt.Frame()
 	if a.panelOnRight() || !a.bottomHidden {
-		t.Errorf("side %q, hidden %v", a.bottomSide, a.bottomHidden)
+		t.Errorf("side %q, hidden %v", a.layout[blockPanel], a.bottomHidden)
 	}
 	if y := panelTabsY(t, tt); y < 780 {
 		t.Errorf("collapsed tab row at %v", y)
@@ -261,7 +261,7 @@ func TestPanelHiddenOnRight(t *testing.T) {
 // In the tall, narrow column, the Processes and Network tabs' dividers
 // still move, are saved and reset, at the default width and at the least.
 func TestPanelOnRightTabDividers(t *testing.T) {
-	for _, width := range []float32{defaultRightWidth, rightLimits.first} {
+	for _, width := range []float32{defaultRightWidth, panelColumnMinWidth} {
 		a, p, s, _, tt := processesApp(t)
 		a.rightWidth = width
 		a.setPanelOnRight(true)
@@ -319,7 +319,7 @@ func TestPanelOnRightTabDividers(t *testing.T) {
 // they are.
 func TestPanelTabsWheel(t *testing.T) {
 	a, _, tt, _, _ := panelApp(t)
-	a.rightWidth = rightLimits.first
+	a.rightWidth = panelColumnMinWidth
 	a.setPanelOnRight(true)
 	tt.Frame()
 	hide, ok := tt.Find(locales.HidePanel())

@@ -295,9 +295,7 @@ func TestConnectFromNewTab(t *testing.T) {
 			}
 		},
 		"manager": func(t *testing.T, a *App, tt *ui.Tester) {
-			if err := tt.Click(locales.ConnectionManager()); err != nil {
-				t.Fatal(err)
-			}
+			clickStartManager(t, a, tt)
 			manager := a.plat.(*fakePlatform).show(t, WindowManager)
 			manager.Frame()
 			manager.ClickAt(rowCenter(t, manager, "web-1"))
@@ -505,6 +503,21 @@ func TestStartPageWithoutHosts(t *testing.T) {
 	}
 }
 
+// clickStartManager clicks the start page's Connection manager button,
+// not the session list header's of the same name, which shows on the
+// Sessions page only.
+func clickStartManager(t *testing.T, a *App, tt *ui.Tester) {
+	t.Helper()
+	page := a.left.page
+	a.setLeftPage(leftConnections)
+	tt.Frame()
+	if err := tt.Click(locales.ConnectionManager()); err != nil {
+		t.Fatalf("no connection manager button: %v; texts %q", err, tt.Texts())
+	}
+	a.setLeftPage(page)
+	tt.Frame()
+}
+
 // The connection manager, where a new user imports hosts, is a click away
 // from the empty start page, and opens without the editor for a new host
 // in front of its Import.
@@ -514,9 +527,7 @@ func TestStartPageWithoutHostsOpensManager(t *testing.T) {
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
 	tt.Frame()
-	if err := tt.Click(locales.ConnectionManager()); err != nil {
-		t.Fatalf("no connection manager button: %v; texts %q", err, tt.Texts())
-	}
+	clickStartManager(t, a, tt)
 	if !a.windowOpen(WindowManager) {
 		t.Fatal("the connection manager button did not open the manager")
 	}

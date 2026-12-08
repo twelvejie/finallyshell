@@ -10,8 +10,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// blankSpot is a point of the session list near the bottom of the
-// 1280x820 window, which the few sessions of these tests leave empty.
+// blankSpot is a point near the bottom of the empty list and screenshot
+// fixtures.
 func blankSpot(tt *ui.Tester) (x, y float32) {
 	tt.Frame()
 	return 100, 800
@@ -21,7 +21,22 @@ func blankSpot(tt *ui.Tester) (x, y float32) {
 // area.
 func closeAllFromBlank(t *testing.T, a *App, tt *ui.Tester) {
 	t.Helper()
-	tt.RightClickAt(blankSpot(tt))
+	tt.Frame()
+	list, ok := tt.AccessByRole(ui.RoleList, "")
+	if !ok {
+		t.Fatal("no session list")
+	}
+	last := listLabel(a.sessions[len(a.sessions)-1])
+	row, ok := tt.AccessByRole(ui.RoleListItem, last)
+	if !ok || row.Offscreen {
+		t.Fatalf("last session row %q is not visible", last)
+	}
+	rowBottom := row.Bounds.Y + row.Bounds.H
+	listBottom := list.Bounds.Y + list.Bounds.H
+	if rowBottom >= listBottom {
+		t.Fatalf("no blank space below the session rows: last row ends at %g, list ends at %g", rowBottom, listBottom)
+	}
+	tt.RightClickAt(list.Bounds.X+list.Bounds.W/2, (rowBottom+listBottom)/2)
 	if err := tt.ChooseMenuItem(locales.CloseAllSessions()); err != nil {
 		t.Fatalf("%v; menu %q", err, tt.Menu())
 	}
@@ -38,7 +53,7 @@ func TestCloseAllMenu(t *testing.T) {
 	panelWin(t, a, p, web, tabProcesses)
 	tt.Frame()
 
-	only := []string{locales.CloseAllSessions()}
+	only := []string{locales.CloseAllSessions(), "-", locales.LayoutMenuItem()}
 	if got, want := rowNames(a), []string{"web-1", "web-1 | Processes", "db-1", locales.NewTab()}; !slices.Equal(got, want) {
 		t.Fatalf("rows %q, want %q", got, want)
 	}
@@ -113,6 +128,7 @@ func TestCloseAllMenu(t *testing.T) {
 // and its other windows stay.
 func TestCloseAllMixed(t *testing.T) {
 	a, p, tt := localApp(t, testShell) // a blank new tab
+	a.monitorPct = 45                  // leave room below all six rows
 	web := coloredSession(t, a, "web-1", 1)
 	connecting := demoSession(a, "db-1", "10.0.0.12")
 	connecting.status = statusConnecting
@@ -265,7 +281,7 @@ func TestCloseAllShots(t *testing.T) {
 			p.tt = tt
 			tt.Frame()
 			tt.RightClickAt(blankSpot(tt))
-			if got := tt.Menu(); !slices.Equal(got, []string{locales.CloseAllSessions()}) {
+			if got := tt.Menu(); !slices.Equal(got, []string{locales.CloseAllSessions(), "-", locales.LayoutMenuItem()}) {
 				t.Fatalf("menu %q", got)
 			}
 			saveShot(t, tt, "close-all-blank-"+lang+".png")

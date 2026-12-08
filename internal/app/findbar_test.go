@@ -10,14 +10,32 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// fakeFullScreen is the main window's full screen in the system's.
+// fakeFullScreen is the main windows' full screen in the system's: full
+// and calls the first window's, others the rest's by kind.
 type fakeFullScreen struct {
-	full  bool
-	calls []bool
+	full   bool
+	calls  []bool
+	others map[WindowKind]bool
 }
 
-func (p *fakeFullScreen) SetFullScreen(on bool) { p.full = on; p.calls = append(p.calls, on) }
-func (p *fakeFullScreen) IsFullScreen() bool    { return p.full }
+func (p *fakeFullScreen) SetFullScreen(kind WindowKind, on bool) {
+	if kind != WindowMain {
+		if p.others == nil {
+			p.others = map[WindowKind]bool{}
+		}
+		p.others[kind] = on
+		return
+	}
+	p.full = on
+	p.calls = append(p.calls, on)
+}
+
+func (p *fakeFullScreen) IsFullScreen(kind WindowKind) bool {
+	if kind != WindowMain {
+		return p.others[kind]
+	}
+	return p.full
+}
 
 // findTerm is a session whose terminal shows lines with "needle" three
 // times, and once in the command, with the window showing it.

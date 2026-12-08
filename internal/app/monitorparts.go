@@ -55,13 +55,15 @@ func (h hiddenParts) none() bool {
 func (a *App) monitorHidden() hiddenParts { return hiddenParts{a.settings.MonitorHidden} }
 
 // monitorMenu is the monitor panel's context menu: the side it is on,
-// then a check box per part.
+// a check box per part, and the Layout page of the options.
 func (a *App) monitorMenu(m *ui.Menu) {
 	if m.Item(a.moveMonitorLabel()).Chosen() {
 		a.setMonitorOnRight(!a.monitorOnRight())
 	}
 	m.Separator()
 	a.monitorPartItems(m)
+	m.Separator()
+	a.layoutMenuItem(m)
 }
 
 // monitorPartItems are the check boxes of the parts; choosing one shows

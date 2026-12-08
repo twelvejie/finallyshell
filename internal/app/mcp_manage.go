@@ -36,13 +36,13 @@ func onUI[T any](ctx context.Context, a *App, fn func() (T, error)) (T, error) {
 }
 
 func (m mcpManager) view() agent.HostsView {
-	return agent.HostsView{Store: m.a.hosts, Connected: m.a.connectedHosts()}
+	return agent.HostsView{Store: m.a.hosts, Connected: m.a.connectedHosts(), Keys: m.a.keys}
 }
 
 // connectedHosts are the IDs of the hosts with a session connected.
 func (a *App) connectedHosts() map[string]bool {
 	conn := map[string]bool{}
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if s.Host != nil && s.client != nil {
 			conn[s.Host.ID] = true
 		}
@@ -103,8 +103,26 @@ func (m mcpManager) apply(h *config.Host, c agent.HostChange) error {
 		h.Auth = config.AuthKind(*c.Auth)
 	}
 	set(&h.KeyPath, c.KeyFile)
-	if h.Auth == config.AuthKey && h.KeyPath == "" {
-		return agent.Errorf("auth key needs keyFile, the private key's path on this computer")
+	if c.KeyFile != nil && h.KeyPath != "" {
+		h.KeyID, h.KeyFingerprint = "", "" // a key file in place of a managed key
+	}
+	if c.Key != nil {
+		name := strings.TrimSpace(*c.Key)
+		if name == "" {
+			h.KeyID, h.KeyFingerprint = "", ""
+		} else {
+			k := m.a.keys.ByName(name)
+			if k == nil {
+				return agent.Errorf("no key named %q in the key manager; list_keys shows them", name)
+			}
+			h.KeyID, h.KeyFingerprint, h.KeyPath = k.ID, k.Fingerprint, ""
+		}
+	}
+	if h.Auth != config.AuthKey {
+		h.KeyID, h.KeyFingerprint = "", ""
+	}
+	if h.Auth == config.AuthKey && h.KeyPath == "" && !h.UsesManagedKey() {
+		return agent.Errorf("auth key needs keyFile (a private key's path on this computer) or key (a key manager key's name)")
 	}
 	if h.Addr == "" || h.User == "" {
 		return agent.Errorf("a host needs an address and a user")
@@ -249,7 +267,7 @@ func (m mcpManager) tunnelInfo(h *config.Host, s *Session, i int, t config.Tunne
 // tunnelSession is the connected session of the host with id, whose
 // tunnels the Tunnels tab shows.
 func (a *App) tunnelSession(id string) *Session {
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if s.Host != nil && s.Host.ID == id && s.client != nil && !s.isPanelTab() {
 			return s
 		}

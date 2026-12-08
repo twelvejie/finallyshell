@@ -53,7 +53,7 @@ func monitorPartsApp(t *testing.T, lang string) (*App, *ui.Tester, *Session) {
 }
 
 // openMonitorMenu right-clicks the monitor panel, on its IP line: the
-// item that moves it to the right, then the parts.
+// item that moves it to the right, then the parts, then Layout….
 func openMonitorMenu(t *testing.T, tt *ui.Tester, ip string) {
 	t.Helper()
 	if err := tt.RightClick("IP " + ip); err != nil {
@@ -63,6 +63,7 @@ func openMonitorMenu(t *testing.T, tt *ui.Tester, ip string) {
 	for _, p := range monitorParts {
 		want = append(want, p.label())
 	}
+	want = append(want, "-", locales.LayoutMenuItem())
 	if got := tt.Menu(); !slices.Equal(got, want) {
 		t.Fatalf("menu %q, want %q", got, want)
 	}

@@ -192,3 +192,20 @@ func TestDescribeTunnel(t *testing.T) {
 		}
 	}
 }
+
+func TestKeyArgsAndListKeys(t *testing.T) {
+	e := newManageEnv()
+	if text, isErr := callTool(t, e.s, "add_host", `{"address":"x","user":"u","auth":"key","key":"deploy","keyFile":"/k"}`); !isErr || !strings.Contains(text, "not both") {
+		t.Errorf("both: %s", text)
+	}
+	if _, isErr := callTool(t, e.s, "add_host", `{"address":"x","user":"u","auth":"key","key":"deploy"}`); isErr || e.m.added[0].Key == nil || *e.m.added[0].Key != "deploy" {
+		t.Errorf("key by name: %+v", e.m.added)
+	}
+	if r := e.appr.reqs[0]; !strings.Contains(r.Detail, "key: deploy") {
+		t.Errorf("approval detail %q", r.Detail)
+	}
+	text, isErr := callTool(t, e.s, "list_keys", `{}`)
+	if isErr || !strings.Contains(text, `"keys": []`) {
+		t.Errorf("no key ring: %s", text)
+	}
+}

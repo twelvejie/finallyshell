@@ -213,3 +213,28 @@ func TestHostHasNoSecretField(t *testing.T) {
 		}
 	}
 }
+
+// A host on a key of the key manager shows the key's name, "(missing)"
+// when this computer does not have it, and no key file in its ssh config.
+func TestMakeHostManagedKey(t *testing.T) {
+	v := testHosts()
+	v.Keys = &config.KeyRing{Keys: []*config.SSHKey{{ID: "k1", Name: "deploy", Fingerprint: "SHA256:aaa"}}}
+	h := v.Store.Host("h-jump")
+	h.KeyID, h.KeyFingerprint = "k1", "SHA256:aaa"
+	if x := v.MakeHost(h); x.Key != "deploy" || x.KeyFile != "" || x.Auth != "key" {
+		t.Errorf("managed %+v", x)
+	}
+	if strings.Contains(v.SSHConfig(h), "IdentityFile") {
+		t.Errorf("ssh config of a managed key: %s", v.SSHConfig(h))
+	}
+	// Synced from a device where the key has another ID: found by its
+	// fingerprint; not here at all: missing.
+	h.KeyID = "kOther"
+	if x := v.MakeHost(h); x.Key != "deploy" {
+		t.Errorf("by fingerprint %+v", x)
+	}
+	h.KeyFingerprint = "SHA256:zzz"
+	if x := v.MakeHost(h); x.Key != "(missing)" {
+		t.Errorf("missing %+v", x)
+	}
+}

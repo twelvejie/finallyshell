@@ -44,17 +44,30 @@ func (p *platform) HideToTray() bool {
 		p.tray = tray
 	}
 	p.win.Hide()
+	// The other main windows hide with it, those the user can see.
+	for _, w := range p.windows {
+		if w.main && w.win.IsVisible() {
+			w.win.Hide()
+			w.hidden = true
+		}
+	}
 	return true
 }
 
-// showMain shows the main window hidden in the tray, and takes the tray
-// icon away.
+// showMain shows the main window hidden in the tray, and the other main
+// windows hidden with it, the first on top, and takes the tray icon away.
 func (p *platform) showMain() {
 	if p.tray == nil {
 		return
 	}
 	p.tray.Destroy()
 	p.tray = nil
+	for _, w := range p.windows {
+		if w.hidden {
+			w.hidden = false
+			w.win.Show()
+		}
+	}
 	p.win.Show()
 	mygo.App.Focus()
 }
@@ -74,9 +87,11 @@ func (p *platform) raise() {
 }
 
 func (p *platform) Confirm(q app.Confirmation) bool {
-	var parent *mygo.Window
-	if p.win.IsVisible() {
-		parent = p.win // a sheet of it on macOS
+	// A sheet of the window of q.Parent on macOS, or of the first main
+	// window; none while that is hidden in the tray.
+	parent := p.owner(q.Parent)
+	if !parent.IsVisible() {
+		parent = nil
 	}
 	r, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Parent:        parent,

@@ -26,7 +26,7 @@ func (a *App) mcpStats(ctx context.Context, h *config.Host) (monitor.Stats, stri
 	}
 	ch := make(chan prep, 1)
 	a.post(func() {
-		for _, s := range a.sessions {
+		for _, s := range a.everySession() {
 			if s.Host == nil || s.Host.ID != h.ID || s.client == nil {
 				continue
 			}

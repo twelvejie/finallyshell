@@ -87,6 +87,70 @@ func settle(p *fakePlatform, d time.Duration) {
 	}
 }
 
+func TestFilesFollowLoginCommand(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		sftpLate bool
+		follow   bool
+	}{
+		{"SFTP ready before directory report", false, true},
+		{"SFTP ready after directory report", true, true},
+		{"following disabled", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home := followHome(t)
+			target := home + "/a"
+			srv := sshtest.StartSFTP(t, home)
+			a, p := testApp(t)
+			t.Cleanup(a.CloseAll)
+			a.settings.NoFollowTerminalDir = !tc.follow
+			cmd := &config.QuickCommand{Name: "Open project", Text: "cd " + target, Enter: true}
+			a.quick().AddCommand(cmd, "")
+			h := &config.Host{ID: "login-follow", Addr: srv.Host, Port: srv.Port, User: "tester",
+				Auth: config.AuthPassword, NoMonitor: true, LoginCommandID: cmd.ID}
+			a.hosts.Add(h)
+			a.passwords[h.ID] = sshtest.Password
+			a.openSession(h)
+			s := a.current()
+			answerHostKeys(t, p, s)
+			if s.status != statusConnected {
+				t.Fatal(s.err)
+			}
+
+			var installSFTP func()
+			if tc.sftpLate {
+				// Hold the SFTP callback while the shell's directory read
+				// reaches the UI. The test server sends no output yet.
+				select {
+				case installSFTP = <-p.posts:
+				case <-time.After(5 * time.Second):
+					t.Fatal("SFTP result was not posted")
+				}
+			} else {
+				p.until(t, "SFTP opens the home directory", func() bool {
+					return s.files.cwd == home && !s.files.loading
+				})
+			}
+			untilInput(t, p, srv, cmd.Text+"\r")
+			if err := srv.WriteShell(0, []byte("\x1b]7;file://web-1"+target+"\x07")); err != nil {
+				t.Fatal(err)
+			}
+			p.until(t, "the login command's directory", func() bool { return s.pane().shell.dir == target })
+			if installSFTP != nil {
+				if s.sftp != nil || !s.files.loading {
+					t.Fatal("SFTP should still be loading when the shell directory is read")
+				}
+				installSFTP()
+			}
+			want := home
+			if tc.follow {
+				want = target
+			}
+			p.until(t, "the expected SFTP directory", func() bool { return s.files.cwd == want && !s.files.loading })
+		})
+	}
+}
+
 // After a command, the file panel goes to the shell's directory, as the
 // shell reports it, only when that changed: a folder the user browsed
 // stays until the next cd. The toolbar's toggle turns it off for every

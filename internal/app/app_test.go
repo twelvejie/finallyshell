@@ -17,6 +17,7 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/pkg/sftp"
 )
@@ -24,12 +25,13 @@ import (
 // fakePlatform runs posted functions when the test drains them, as the
 // UI thread would, and stands in for the system's dialogs.
 type fakePlatform struct {
-	posts     chan func()
-	tt        *ui.Tester
-	locale    string
-	downloads string
-	opened    []string // what OpenFiles returns
-	shown     []string
+	posts        chan func()
+	tt           *ui.Tester
+	locale       string
+	downloads    string
+	opened       []string // what OpenFiles returns
+	shown        []string
+	clipboardErr error
 	fakeWindows
 	fakeSystem
 	fakeFilePicker
@@ -51,12 +53,19 @@ func newFakePlatform(t *testing.T) *fakePlatform {
 	return p
 }
 
-func (p *fakePlatform) Post(fn func())                           { p.posts <- fn }
-func (p *fakePlatform) OpenFiles(string, bool) ([]string, error) { return p.opened, nil }
-func (p *fakePlatform) DownloadsDir() string                     { return p.downloads }
-func (p *fakePlatform) ShowInFolder(path string)                 { p.shown = append(p.shown, path) }
-func (p *fakePlatform) TempDir() string                          { return filepath.Join(p.downloads, "opened") }
-func (p *fakePlatform) Languages() []string                      { return []string{"en", "zh-Hans"} }
+func (p *fakePlatform) Post(fn func())                                       { p.posts <- fn }
+func (p *fakePlatform) OpenFiles(WindowKind, string, bool) ([]string, error) { return p.opened, nil }
+func (p *fakePlatform) DownloadsDir() string                                 { return p.downloads }
+func (p *fakePlatform) ShowInFolder(path string)                             { p.shown = append(p.shown, path) }
+func (p *fakePlatform) TempDir() string                                      { return filepath.Join(p.downloads, "opened") }
+func (p *fakePlatform) WriteClipboardData(data transfer.Data) error {
+	if p.clipboardErr != nil {
+		return p.clipboardErr
+	}
+	p.tt.SetClipboardData(data)
+	return nil
+}
+func (p *fakePlatform) Languages() []string { return []string{"en", "zh-Hans"} }
 func (p *fakePlatform) SetLocale(tag string) {
 	p.locale = tag
 	if p.tt != nil {

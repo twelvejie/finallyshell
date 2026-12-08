@@ -24,9 +24,13 @@ type Host struct {
 	// Auth is how it logs in: "password", "key" (a key file), "agent" (an
 	// SSH agent's keys).
 	Auth string `json:"auth"`
-	// KeyFile is the private key's path, for "key"; its contents are
-	// never read for an agent.
+	// KeyFile is the private key's path, for "key" with a key file; its
+	// contents are never read for an agent.
 	KeyFile string `json:"keyFile,omitempty"`
+	// Key is the name of the key manager's key it logs in with, for
+	// "key"; "(missing)" when this computer does not have it. Never the
+	// key itself.
+	Key string `json:"key,omitempty"`
 	// Jump is the jump host's name, when it connects through one.
 	Jump string `json:"jump,omitempty"`
 	// Proxy is "socks5" or "http" with its address, when it connects
@@ -44,6 +48,9 @@ type HostsView struct {
 	Store *config.Store
 	// Connected are the IDs of the hosts with an open session.
 	Connected map[string]bool
+	// Keys are the key manager's keys (names, never the keys), nil for
+	// none.
+	Keys *config.KeyRing
 }
 
 // MakeHost is h as an agent may see it.
@@ -55,7 +62,13 @@ func (v HostsView) MakeHost(h *config.Host) Host {
 	if out.Auth == "" {
 		out.Auth = string(config.AuthPassword)
 	}
-	if h.Auth == config.AuthKey {
+	switch {
+	case h.UsesManagedKey():
+		out.Key = "(missing)"
+		if k := v.Keys.Resolve(h); k != nil {
+			out.Key = k.Name
+		}
+	case h.Auth == config.AuthKey:
 		out.KeyFile = h.KeyPath
 	}
 	var names []string
@@ -179,7 +192,7 @@ func (v HostsView) SSHConfig(h *config.Host) string {
 	if h.User != "" {
 		b.WriteString("    User " + h.User + "\n")
 	}
-	if h.Auth == config.AuthKey && h.KeyPath != "" {
+	if h.Auth == config.AuthKey && !h.UsesManagedKey() && h.KeyPath != "" {
 		b.WriteString("    IdentityFile " + quoteSSH(h.KeyPath) + "\n")
 	}
 	if p := config.ProxyOf(h); p != nil {

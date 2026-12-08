@@ -21,6 +21,7 @@ var optionsWindow = WindowSpec{
 // The pages of the options window.
 const (
 	pageGeneral    = "general"
+	pageLayout     = "layout"
 	pageTransfers  = "transfers"
 	pageTerminal   = "terminal"
 	pageMouse      = "terminal/mouse"
@@ -31,6 +32,7 @@ const (
 	pageCommandBar = "terminal/commandbar"
 	pageFiles      = "files"
 	pageFileIcons  = "files/icons"
+	pageFileMenus  = "files/menus"
 	pageNetwork    = "network"
 	pageSync       = "sync"
 	pageMCP        = "mcp"
@@ -54,6 +56,10 @@ var optionPages = []optionPage{
 	{
 		id: pageGeneral, title: locales.OptionsGeneral,
 		view: (*App).generalPage,
+	},
+	{
+		id: pageLayout, title: locales.OptionsLayout,
+		view: (*App).layoutPage,
 	},
 	{
 		id: pageTransfers, title: locales.OptionsTransfers,
@@ -90,6 +96,10 @@ var optionPages = []optionPage{
 	{
 		id: pageFiles, title: locales.OptionsFileManager,
 		view: (*App).fileManagerPage,
+	},
+	{
+		id: pageFileMenus, parent: pageFiles, title: locales.OptionsSftpMenus,
+		view: (*App).fileMenusPage,
 	},
 	{
 		id: pageFileIcons, parent: pageFiles, title: locales.OptionsFileIcons,
@@ -201,6 +211,18 @@ func (a *App) changeSettings(fn func()) {
 }
 
 func (a *App) fileManagerPage(c *ui.Context) {
+	ui.Text(c, locales.FilePathBarStyle()).Bold()
+	breadcrumbs := a.settings.FilePathBreadcrumbs
+	ui.RadioGroup(c, func() {
+		ui.Radio(c, &breadcrumbs, false, locales.FilePathBarInput())
+		ui.Radio(c, &breadcrumbs, true, locales.FilePathBarBreadcrumbs())
+	}).Row().Gap(16).Label(locales.FilePathBarStyle())
+	if breadcrumbs != a.settings.FilePathBreadcrumbs {
+		a.changeSettings(func() {
+			a.settings.FilePathBreadcrumbs = breadcrumbs
+			a.resetFilePathEdits()
+		})
+	}
 	enabled := a.settings.SFTPQuickDelete
 	if ui.Checkbox(c, &enabled, locales.OptionSftpQuickDelete()).Changed() {
 		a.changeSettings(func() { a.settings.SFTPQuickDelete = enabled })

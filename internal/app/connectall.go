@@ -93,15 +93,19 @@ func (a *App) connectAll(m *managerState, folder string) {
 
 // connectHostsFrom opens sessions to hosts from the tree of m, as
 // connectFrom opens one: from the manager, it closes unless kept open
-// and the main window comes forward.
+// and the main window it was opened from comes forward with them.
 func (a *App) connectHostsFrom(m *managerState, hosts []*config.Host) {
-	if m.win == WindowManager && !a.settings.KeepManagerOpen {
+	if m.win != WindowManager {
+		a.connectEach(a.selectedNewTab(), hosts)
+		a.redraw()
+		return
+	}
+	if !a.settings.KeepManagerOpen {
 		a.closeWindow(WindowManager)
 	}
-	a.connectEach(a.selectedNewTab(), hosts)
-	if m.win == WindowManager {
-		a.plat.FocusWindow(WindowMain)
-	}
+	w := a.connectTarget()
+	a.in(w, func() { a.connectEach(a.selectedNewTab(), hosts) })
+	a.plat.FocusWindow(w.kind)
 	a.redraw()
 }
 

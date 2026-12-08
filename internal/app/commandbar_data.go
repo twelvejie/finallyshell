@@ -175,7 +175,7 @@ func hideServerHistory(s *Session) {
 func (a *App) clearAllHistory() {
 	a.history.hosts = nil
 	a.history.do(func() { config.ClearAllHistory() })
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if !s.isNewTab() {
 			hideServerHistory(s)
 		}

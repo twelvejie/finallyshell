@@ -13,13 +13,16 @@ import (
 // it is (or, adding, as a new host has it). Secrets go in only: Password
 // and Passphrase are saved where the app keeps them and never returned.
 type HostChange struct {
-	Name       *string `json:"name"`
-	Address    *string `json:"address"`
-	Port       *int    `json:"port"`
-	User       *string `json:"user"`
-	Folder     *string `json:"folder"`
-	Auth       *string `json:"auth"`
-	KeyFile    *string `json:"keyFile"`
+	Name    *string `json:"name"`
+	Address *string `json:"address"`
+	Port    *int    `json:"port"`
+	User    *string `json:"user"`
+	Folder  *string `json:"folder"`
+	Auth    *string `json:"auth"`
+	KeyFile *string `json:"keyFile"`
+	// Key is the name of a key of the key manager, for auth key in place
+	// of a key file.
+	Key        *string `json:"key"`
 	Jump       *string `json:"jump"`
 	Notes      *string `json:"notes"`
 	Password   *string `json:"password"`
@@ -40,6 +43,17 @@ type TunnelInfo struct {
 	// Running is "listening", "starting", "stopped" or "no session".
 	Running string `json:"running"`
 	Error   string `json:"error,omitempty"`
+}
+
+// KeyInfo is a key of the key manager as list_keys gives it: what is not
+// secret.
+type KeyInfo struct {
+	Name        string `json:"name"`
+	Type        string `json:"type"`
+	Bits        int    `json:"bits,omitempty"`
+	Fingerprint string `json:"fingerprint"`
+	// Hosts is how many saved hosts log in with it.
+	Hosts int `json:"hosts"`
 }
 
 // QuickCommandInfo is a quick command as list_quick_commands gives it.
@@ -83,6 +97,7 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 		`"folder":{"type":"string","description":"A folder's path, created when missing; \"\" for the top level"},` +
 		`"auth":{"type":"string","enum":["password","key","agent"]},` +
 		`"keyFile":{"type":"string","description":"The private key's path on this computer, for auth key"},` +
+		`"key":{"type":"string","description":"For auth key, in place of keyFile: the name of a key the user imported into Finallyshell's key manager (list_keys); the key never leaves the app"},` +
 		`"jump":{"type":"string","description":"A saved host to connect through (id, name or address); \"\" for none"},` +
 		`"notes":{"type":"string"},` +
 		`"password":{"type":"string","description":"Saved in the system's credential store; never returned"},` +
@@ -91,7 +106,7 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 	s.Register(Tool{
 		Name: "add_host",
 		Description: "Save a new SSH host in Finallyshell, after the user approves. address and user are needed; " +
-			"auth is password (default), key (with keyFile) or agent. A password or passphrase is saved in the " +
+			"auth is password (default), key (with keyFile, or key: a key manager key's name) or agent. A password or passphrase is saved in the " +
 			"system's credential store and never returned. Returns the host as list_hosts does.",
 		InputSchema: json.RawMessage(`{"type":"object","properties":{` + hostProps + `,"task":{"type":"string"}},` +
 			`"required":["address","user"],"additionalProperties":false}`),
@@ -286,6 +301,34 @@ func RegisterManageTools(s *Server, hosts HostsSource, m Manager, allow *Allowan
 		})
 	}
 	s.Register(Tool{
+		Name: "list_keys",
+		Description: "The private keys imported into Finallyshell's key manager: name, type, bits and fingerprint, and " +
+			"how many saved hosts use each. Never the keys or their passphrases. add_host and update_host take a name " +
+			"from here as key.",
+		InputSchema: json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`),
+		ReadOnly:    true,
+		Call: func(ctx context.Context, c Call) (any, error) {
+			if err := decodeArgs(c.Arguments, &struct{}{}); err != nil {
+				return nil, err
+			}
+			v, err := hosts(ctx)
+			if err != nil {
+				return nil, err
+			}
+			list := []KeyInfo{}
+			for _, k := range v.Keys.Sorted() {
+				ki := KeyInfo{Name: k.Name, Type: k.Type, Bits: k.Bits, Fingerprint: k.Fingerprint}
+				for _, h := range v.Store.Live() {
+					if v.Keys.Resolve(h) == k {
+						ki.Hosts++
+					}
+				}
+				list = append(list, ki)
+			}
+			return map[string]any{"keys": list}, nil
+		},
+	})
+	s.Register(Tool{
 		Name:        "list_quick_commands",
 		Description: "The quick commands saved in Finallyshell's Commands tab: id, name, group and text.",
 		InputSchema: json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`),
@@ -400,6 +443,9 @@ func checkChange(c HostChange) error {
 	if c.Port != nil && (*c.Port < 1 || *c.Port > 65535) {
 		return Errorf("port %d is not between 1 and 65535", *c.Port)
 	}
+	if c.Key != nil && c.KeyFile != nil && strings.TrimSpace(*c.Key) != "" && strings.TrimSpace(*c.KeyFile) != "" {
+		return Errorf("give key or keyFile, not both")
+	}
 	for _, s := range []*string{c.Address, c.User, c.Name} {
 		if s != nil && strings.ContainsAny(*s, "\n\r\x00") {
 			return Errorf("a name, address or user cannot hold a line break")
@@ -426,6 +472,7 @@ func describeChange(c HostChange) string {
 	add("folder", c.Folder)
 	add("auth", c.Auth)
 	add("key file", c.KeyFile)
+	add("key", c.Key)
 	add("jump host", c.Jump)
 	add("notes", c.Notes)
 	if c.Password != nil {

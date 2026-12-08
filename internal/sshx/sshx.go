@@ -62,6 +62,11 @@ type HostKeyQuestion struct {
 type Options struct {
 	Password   string
 	Passphrase string
+	// Key is the private key of a host that logs in with one of the key
+	// manager's (config.Host.UsesManagedKey), as the credential store
+	// keeps it, with Passphrase its passphrase: nil when this device does
+	// not have it. A host with a key file reads its file instead.
+	Key []byte
 	// AskHostKey shows q and returns at once; the answer comes on q.Answer.
 	AskHostKey func(q *HostKeyQuestion)
 	// KnownHosts is the known_hosts file: <config dir>/known_hosts when
@@ -150,9 +155,17 @@ func authMethods(h *config.Host, opts Options) ([]ssh.AuthMethod, *agentLogin, e
 	}
 	var methods []ssh.AuthMethod
 	if h.Auth == config.AuthKey {
-		data, err := os.ReadFile(ExpandHome(h.KeyPath))
-		if err != nil {
-			return nil, nil, &KeyFileError{Err: err}
+		var data []byte
+		if h.UsesManagedKey() {
+			if opts.Key == nil {
+				return nil, nil, ErrKeyMissing
+			}
+			data = opts.Key
+		} else {
+			var err error
+			if data, err = os.ReadFile(ExpandHome(h.KeyPath)); err != nil {
+				return nil, nil, &KeyFileError{Err: err}
+			}
 		}
 		signer, err := ssh.ParsePrivateKey(data)
 		var missing *ssh.PassphraseMissingError

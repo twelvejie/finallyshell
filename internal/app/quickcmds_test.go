@@ -797,10 +797,11 @@ func TestQuickCommandsNameFirst(t *testing.T) {
 	}
 }
 
-// No button is wider than the panel (#197): in the right column, 460 wide
-// and 300, the gray line and the count of lines are left out where the
-// name leaves them no room, and no gray line is an ellipsis alone. The
-// buttons follow the window as it is resized.
+// No button is wider than the panel (#197): in the right column, 460 wide,
+// and in a panel window 300 wide (the right column is never narrower than
+// 410 with the panel in it), the gray line and the count of lines are
+// left out where the name leaves them no room, and no gray line is an
+// ellipsis alone. The buttons follow the window as it is resized.
 func TestQuickCommandsFitNarrowPanel(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
 		t.Run(lang, func(t *testing.T) {
@@ -819,12 +820,14 @@ func TestQuickCommandsFitNarrowPanel(t *testing.T) {
 				t.Errorf("460 wide: counts of lines %v", badges)
 			}
 
-			// 300 wide, in a window as narrow: the buttons have some 110
-			// DIPs. Nothing but the resize asks for the frame that fits them.
-			const narrow = 860
-			a.rightWidth = 300
-			tt.SetSize(narrow, winH)
-			saveShot(t, tt, "quick-commands-fit-narrow-"+lang+".png")
+			// 300 wide, in the panel's own window: the buttons have some
+			// 110 DIPs. Nothing but the resize asks for the frame that
+			// fits them.
+			const narrow = 300
+			_, wt := panelWin(t, a, p, a.current(), tabCommands)
+			wt.SetSize(narrow, winH)
+			saveShot(t, wt, "quick-commands-fit-narrow-"+lang+".png")
+			tt = wt
 			previews, badges = quickFitCheck(t, tt, cmds, narrow)
 			if previews["mem"] || previews["fail2ban"] || !previews["sb"] || !previews["disk"] {
 				t.Errorf("300 wide: gray lines %v", previews)
@@ -859,7 +862,6 @@ func TestQuickCommandsFitNarrowPanel(t *testing.T) {
 			}
 
 			// Back to the wide window: what was left out is back.
-			a.rightWidth = defaultRightWidth
 			tt.SetSize(winW, winH)
 			previews, badges = quickFitCheck(t, tt, cmds, winW)
 			if !previews["mem"] || !badges["deploy"] || tt.FramePending() {

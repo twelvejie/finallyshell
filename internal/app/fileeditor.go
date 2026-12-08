@@ -239,15 +239,15 @@ func (a *App) openRemoteFile(s *Session, p string) {
 // it is connected. A tab whose session was closed takes another session
 // to the same host that is.
 func (a *App) sftpFor(t *editTab) *sftp.Client {
-	if !slices.Contains(a.sessions, t.sess) && t.sess.Host != nil {
-		for _, s := range a.sessions {
+	if !a.isOpen(t.sess) && t.sess.Host != nil {
+		for _, s := range a.everySession() {
 			if s.Host != nil && s.Host.ID == t.sess.Host.ID && s.status == statusConnected && s.sftp != nil {
 				t.sess = s
 				break
 			}
 		}
 	}
-	if s := t.sess; slices.Contains(a.sessions, s) && s.status == statusConnected && s.sftp != nil {
+	if s := t.sess; a.isOpen(s) && s.status == statusConnected && s.sftp != nil {
 		return s.sftp
 	}
 	return nil
@@ -555,7 +555,7 @@ func (a *App) openWithSystem(t *editTab) {
 		local := ""
 		err := os.MkdirAll(dir, 0o700)
 		if err == nil {
-			local, err = remotefs.Download(ctx, client, p, dir, nil)
+			local, err = remotefs.Download(ctx, client, p, dir, nil, nil)
 		}
 		if err == nil {
 			err = a.plat.OpenPath(local)

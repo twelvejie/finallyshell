@@ -23,7 +23,8 @@ func TestSettingsSyncDecided(t *testing.T) {
 func TestSyncedSettingsRoundTrip(t *testing.T) {
 	s := Settings{
 		Language: "zh-Hans", TermFontSize: 15, TermTheme: "Nord", SidebarWidth: 300,
-		ConfirmCloseSession: true, DownloadDir: "/home/me/dl", TermBackground: "bg.png",
+		TermFollowAppearance: true, TermLightTheme: "Tomorrow", TermDarkTheme: "Dracula",
+		ConfirmCloseSession: true, FilePathBreadcrumbs: true, DownloadDir: "/home/me/dl", TermBackground: "bg.png",
 		Sync: SyncSettings{Provider: SyncGist},
 	}
 	m := SyncedSettings(s)
@@ -32,14 +33,20 @@ func TestSyncedSettingsRoundTrip(t *testing.T) {
 			t.Errorf("%s is synced", k)
 		}
 	}
-	if string(m["termTheme"]) != `"Nord"` || string(m["termFontSize"]) != "15" || string(m["confirmCloseSession"]) != "true" {
+	if string(m["termTheme"]) != `"Nord"` || string(m["termFontSize"]) != "15" || string(m["confirmCloseSession"]) != "true" || string(m["filePathBreadcrumbs"]) != "true" {
 		t.Errorf("synced = %s", m)
 	}
+	if string(m["termFollowAppearance"]) != "true" || string(m["termLightTheme"]) != `"Tomorrow"` || string(m["termDarkTheme"]) != `"Dracula"` {
+		t.Errorf("appearance schemes not synced: %s", m)
+	}
+	if roundTrip := WithSyncedSettings(Settings{}, m); !roundTrip.TermFollowAppearance || roundTrip.TermLightTheme != s.TermLightTheme || roundTrip.TermDarkTheme != s.TermDarkTheme {
+		t.Errorf("appearance schemes not applied: %+v", roundTrip)
+	}
 
-	// Another device changed the theme and reset the font size and close confirmation.
+	// Another device changed the theme and reset the font size, close confirmation and the path bar style.
 	other := map[string]json.RawMessage{"language": json.RawMessage(`"zh-Hans"`), "termTheme": json.RawMessage(`"Dracula"`)}
 	got := WithSyncedSettings(s, other)
-	if got.TermTheme != "Dracula" || got.TermFontSize != 0 || got.ConfirmCloseSession {
+	if got.TermTheme != "Dracula" || got.TermFontSize != 0 || got.ConfirmCloseSession || got.FilePathBreadcrumbs || got.TermFollowAppearance || got.TermLightTheme != "" || got.TermDarkTheme != "" {
 		t.Errorf("synced settings not applied: %+v", got)
 	}
 	if got.SidebarWidth != 300 || got.DownloadDir != "/home/me/dl" || got.TermBackground != "bg.png" || got.Sync.Provider != SyncGist {

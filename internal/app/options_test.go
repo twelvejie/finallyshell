@@ -301,6 +301,7 @@ func TestCloseAsksOnce(t *testing.T) {
 	block := make(chan struct{})
 	p.answer = false
 	a.plat = blockingConfirm{p, block}
+	//lint:ignore SA4000 the second CloseRequested is deliberate: a second close while the question shows must not ask again
 	if a.CloseRequested() || a.CloseRequested() || a.QuitRequested() {
 		t.Fatal("closed with a session open")
 	}

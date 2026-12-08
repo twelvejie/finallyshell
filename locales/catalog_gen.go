@@ -662,6 +662,38 @@ func (msgs Messages) DuplicateSession() string {
 	return Catalog.Format(msgs.locale, "duplicateSession", nil)
 }
 
+// MoveToNewWindow says "Move to new window"
+// in the language the app shows.
+func MoveToNewWindow() string { return In(i18n.Locale()).MoveToNewWindow() }
+
+// MoveToNewWindow says "Move to new window"
+// in the language of msgs.
+func (msgs Messages) MoveToNewWindow() string {
+	return Catalog.Format(msgs.locale, "moveToNewWindow", nil)
+}
+
+// MoveToWindow says "Move to window"
+// in the language the app shows.
+func MoveToWindow() string { return In(i18n.Locale()).MoveToWindow() }
+
+// MoveToWindow says "Move to window"
+// in the language of msgs.
+func (msgs Messages) MoveToWindow() string {
+	return Catalog.Format(msgs.locale, "moveToWindow", nil)
+}
+
+// WindowInList says "Window {number}: {sessions}"
+// in the language the app shows.
+func WindowInList(number int, sessions string) string {
+	return In(i18n.Locale()).WindowInList(number, sessions)
+}
+
+// WindowInList says "Window {number}: {sessions}"
+// in the language of msgs.
+func (msgs Messages) WindowInList(number int, sessions string) string {
+	return Catalog.Format(msgs.locale, "windowInList", map[string]any{"number": number, "sessions": sessions})
+}
+
 // ResetName says "Reset name"
 // in the language the app shows.
 func ResetName() string { return In(i18n.Locale()).ResetName() }
@@ -1082,6 +1114,26 @@ func (msgs Messages) KindExtFile(ext string) string {
 	return Catalog.Format(msgs.locale, "kindExtFile", map[string]any{"ext": ext})
 }
 
+// EditRemotePath says "Edit remote path"
+// in the language the app shows.
+func EditRemotePath() string { return In(i18n.Locale()).EditRemotePath() }
+
+// EditRemotePath says "Edit remote path"
+// in the language of msgs.
+func (msgs Messages) EditRemotePath() string {
+	return Catalog.Format(msgs.locale, "editRemotePath", nil)
+}
+
+// MoreParentFolders says "More parent folders"
+// in the language the app shows.
+func MoreParentFolders() string { return In(i18n.Locale()).MoreParentFolders() }
+
+// MoreParentFolders says "More parent folders"
+// in the language of msgs.
+func (msgs Messages) MoreParentFolders() string {
+	return Catalog.Format(msgs.locale, "moreParentFolders", nil)
+}
+
 // ParentFolder says "Parent folder"
 // in the language the app shows.
 func ParentFolder() string { return In(i18n.Locale()).ParentFolder() }
@@ -1130,6 +1182,58 @@ func CopyPath() string { return In(i18n.Locale()).CopyPath() }
 // in the language of msgs.
 func (msgs Messages) CopyPath() string {
 	return Catalog.Format(msgs.locale, "copyPath", nil)
+}
+
+// CopyToClipboard says "Copy to clipboard"
+// in the language the app shows.
+func CopyToClipboard() string { return In(i18n.Locale()).CopyToClipboard() }
+
+// CopyToClipboard says "Copy to clipboard"
+// in the language of msgs.
+func (msgs Messages) CopyToClipboard() string {
+	return Catalog.Format(msgs.locale, "copyToClipboard", nil)
+}
+
+// FileCopyClipboardError says "Could not write to the clipboard: {error}"
+// in the language the app shows.
+func FileCopyClipboardError(error string) string {
+	return In(i18n.Locale()).FileCopyClipboardError(error)
+}
+
+// FileCopyClipboardError says "Could not write to the clipboard: {error}"
+// in the language of msgs.
+func (msgs Messages) FileCopyClipboardError(error string) string {
+	return Catalog.Format(msgs.locale, "fileCopyClipboardError", map[string]any{"error": error})
+}
+
+// FileCopyUnsafeName says "Cannot copy an unsafe file name: {name}"
+// in the language the app shows.
+func FileCopyUnsafeName(name string) string { return In(i18n.Locale()).FileCopyUnsafeName(name) }
+
+// FileCopyUnsafeName says "Cannot copy an unsafe file name: {name}"
+// in the language of msgs.
+func (msgs Messages) FileCopyUnsafeName(name string) string {
+	return Catalog.Format(msgs.locale, "fileCopyUnsafeName", map[string]any{"name": name})
+}
+
+// FileCopyNameConflict says "Cannot copy {path}: another item has the same local name. Names that differ only by case may conflict."
+// in the language the app shows.
+func FileCopyNameConflict(path string) string { return In(i18n.Locale()).FileCopyNameConflict(path) }
+
+// FileCopyNameConflict says "Cannot copy {path}: another item has the same local name. Names that differ only by case may conflict."
+// in the language of msgs.
+func (msgs Messages) FileCopyNameConflict(path string) string {
+	return Catalog.Format(msgs.locale, "fileCopyNameConflict", map[string]any{"path": path})
+}
+
+// FileCopyUnsupported says "Cannot copy this type of remote file: {path}"
+// in the language the app shows.
+func FileCopyUnsupported(path string) string { return In(i18n.Locale()).FileCopyUnsupported(path) }
+
+// FileCopyUnsupported says "Cannot copy this type of remote file: {path}"
+// in the language of msgs.
+func (msgs Messages) FileCopyUnsupported(path string) string {
+	return Catalog.Format(msgs.locale, "fileCopyUnsupported", map[string]any{"path": path})
 }
 
 // SftpUnavailable says "SFTP unavailable: {error}"
@@ -1566,6 +1670,16 @@ func (msgs Messages) Connect() string {
 	return Catalog.Format(msgs.locale, "connect", nil)
 }
 
+// OpenInNewWindow says "Open in new window"
+// in the language the app shows.
+func OpenInNewWindow() string { return In(i18n.Locale()).OpenInNewWindow() }
+
+// OpenInNewWindow says "Open in new window"
+// in the language of msgs.
+func (msgs Messages) OpenInNewWindow() string {
+	return Catalog.Format(msgs.locale, "openInNewWindow", nil)
+}
+
 // EditConnection says "Edit connection"
 // in the language the app shows.
 func EditConnection() string { return In(i18n.Locale()).EditConnection() }
@@ -1666,11 +1780,11 @@ func (msgs Messages) AuthKey() string {
 	return Catalog.Format(msgs.locale, "authKey", nil)
 }
 
-// FieldKeyFile says "Private key"
+// FieldKeyFile says "Key file"
 // in the language the app shows.
 func FieldKeyFile() string { return In(i18n.Locale()).FieldKeyFile() }
 
-// FieldKeyFile says "Private key"
+// FieldKeyFile says "Key file"
 // in the language of msgs.
 func (msgs Messages) FieldKeyFile() string {
 	return Catalog.Format(msgs.locale, "fieldKeyFile", nil)
@@ -1926,6 +2040,56 @@ func (msgs Messages) FieldNotes() string {
 	return Catalog.Format(msgs.locale, "fieldNotes", nil)
 }
 
+// FieldLoginCommand says "Login command"
+// in the language the app shows.
+func FieldLoginCommand() string { return In(i18n.Locale()).FieldLoginCommand() }
+
+// FieldLoginCommand says "Login command"
+// in the language of msgs.
+func (msgs Messages) FieldLoginCommand() string {
+	return Catalog.Format(msgs.locale, "fieldLoginCommand", nil)
+}
+
+// LoginCommandHint says "Sent to the first terminal on open or reconnect."
+// in the language the app shows.
+func LoginCommandHint() string { return In(i18n.Locale()).LoginCommandHint() }
+
+// LoginCommandHint says "Sent to the first terminal on open or reconnect."
+// in the language of msgs.
+func (msgs Messages) LoginCommandHint() string {
+	return Catalog.Format(msgs.locale, "loginCommandHint", nil)
+}
+
+// LoginCommandNone says "None"
+// in the language the app shows.
+func LoginCommandNone() string { return In(i18n.Locale()).LoginCommandNone() }
+
+// LoginCommandNone says "None"
+// in the language of msgs.
+func (msgs Messages) LoginCommandNone() string {
+	return Catalog.Format(msgs.locale, "loginCommandNone", nil)
+}
+
+// LoginCommandMissing says "Missing command"
+// in the language the app shows.
+func LoginCommandMissing() string { return In(i18n.Locale()).LoginCommandMissing() }
+
+// LoginCommandMissing says "Missing command"
+// in the language of msgs.
+func (msgs Messages) LoginCommandMissing() string {
+	return Catalog.Format(msgs.locale, "loginCommandMissing", nil)
+}
+
+// LoginCommandEmpty says "Add a quick command in the Commands panel."
+// in the language the app shows.
+func LoginCommandEmpty() string { return In(i18n.Locale()).LoginCommandEmpty() }
+
+// LoginCommandEmpty says "Add a quick command in the Commands panel."
+// in the language of msgs.
+func (msgs Messages) LoginCommandEmpty() string {
+	return Catalog.Format(msgs.locale, "loginCommandEmpty", nil)
+}
+
 // Browse says "Browse…"
 // in the language the app shows.
 func Browse() string { return In(i18n.Locale()).Browse() }
@@ -1944,6 +2108,58 @@ func ChooseKeyFile() string { return In(i18n.Locale()).ChooseKeyFile() }
 // in the language of msgs.
 func (msgs Messages) ChooseKeyFile() string {
 	return Catalog.Format(msgs.locale, "chooseKeyFile", nil)
+}
+
+// FieldKey says "Key"
+// in the language the app shows.
+func FieldKey() string { return In(i18n.Locale()).FieldKey() }
+
+// FieldKey says "Key"
+// in the language of msgs.
+func (msgs Messages) FieldKey() string {
+	return Catalog.Format(msgs.locale, "fieldKey", nil)
+}
+
+// KeyFileChoice says "Key file"
+// in the language the app shows.
+func KeyFileChoice() string { return In(i18n.Locale()).KeyFileChoice() }
+
+// KeyFileChoice says "Key file"
+// in the language of msgs.
+func (msgs Messages) KeyFileChoice() string {
+	return Catalog.Format(msgs.locale, "keyFileChoice", nil)
+}
+
+// KeyPassphraseSaved says "The passphrase is saved with the key: nothing to enter here."
+// in the language the app shows.
+func KeyPassphraseSaved() string { return In(i18n.Locale()).KeyPassphraseSaved() }
+
+// KeyPassphraseSaved says "The passphrase is saved with the key: nothing to enter here."
+// in the language of msgs.
+func (msgs Messages) KeyPassphraseSaved() string {
+	return Catalog.Format(msgs.locale, "keyPassphraseSaved", nil)
+}
+
+// KeyNotFound says "Key not found"
+// in the language the app shows.
+func KeyNotFound() string { return In(i18n.Locale()).KeyNotFound() }
+
+// KeyNotFound says "Key not found"
+// in the language of msgs.
+func (msgs Messages) KeyNotFound() string {
+	return Catalog.Format(msgs.locale, "keyNotFound", nil)
+}
+
+// ErrKeyNotHereEditor says "This computer does not have this key ({fingerprint}): import it in the key manager, or choose another."
+// in the language the app shows.
+func ErrKeyNotHereEditor(fingerprint string) string {
+	return In(i18n.Locale()).ErrKeyNotHereEditor(fingerprint)
+}
+
+// ErrKeyNotHereEditor says "This computer does not have this key ({fingerprint}): import it in the key manager, or choose another."
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotHereEditor(fingerprint string) string {
+	return Catalog.Format(msgs.locale, "errKeyNotHereEditor", map[string]any{"fingerprint": fingerprint})
 }
 
 // MonitorChannel says "Enable exec channel (server monitor)"
@@ -3494,6 +3710,50 @@ func (msgs Messages) ErrWrongPassphrase() string {
 	return Catalog.Format(msgs.locale, "errWrongPassphrase", nil)
 }
 
+// ErrKeyNotHere says "This computer does not have the private key of “{host}”: import it in the key manager"
+// in the language the app shows.
+func ErrKeyNotHere(host string) string { return In(i18n.Locale()).ErrKeyNotHere(host) }
+
+// ErrKeyNotHere says "This computer does not have the private key of “{host}”: import it in the key manager"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotHere(host string) string {
+	return Catalog.Format(msgs.locale, "errKeyNotHere", map[string]any{"host": host})
+}
+
+// ErrKeyNotHereAny says "This computer does not have the private key: import it in the key manager"
+// in the language the app shows.
+func ErrKeyNotHereAny() string { return In(i18n.Locale()).ErrKeyNotHereAny() }
+
+// ErrKeyNotHereAny says "This computer does not have the private key: import it in the key manager"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotHereAny() string {
+	return Catalog.Format(msgs.locale, "errKeyNotHereAny", nil)
+}
+
+// ErrKeyStoreUnavailable says "Cannot read the private key “{name}”: the system's credential store ({store}) is not available"
+// in the language the app shows.
+func ErrKeyStoreUnavailable(name string, store string) string {
+	return In(i18n.Locale()).ErrKeyStoreUnavailable(name, store)
+}
+
+// ErrKeyStoreUnavailable says "Cannot read the private key “{name}”: the system's credential store ({store}) is not available"
+// in the language of msgs.
+func (msgs Messages) ErrKeyStoreUnavailable(name string, store string) string {
+	return Catalog.Format(msgs.locale, "errKeyStoreUnavailable", map[string]any{"name": name, "store": store})
+}
+
+// ErrKeyStoreRead says "Cannot read the private key “{name}” from the credential store: {error}"
+// in the language the app shows.
+func ErrKeyStoreRead(name string, error string) string {
+	return In(i18n.Locale()).ErrKeyStoreRead(name, error)
+}
+
+// ErrKeyStoreRead says "Cannot read the private key “{name}” from the credential store: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrKeyStoreRead(name string, error string) string {
+	return Catalog.Format(msgs.locale, "errKeyStoreRead", map[string]any{"name": name, "error": error})
+}
+
 // EnterPassphrase says "Enter the key's passphrase"
 // in the language the app shows.
 func EnterPassphrase() string { return In(i18n.Locale()).EnterPassphrase() }
@@ -3784,6 +4044,46 @@ func (msgs Messages) ThemeDefault() string {
 	return Catalog.Format(msgs.locale, "themeDefault", nil)
 }
 
+// TermFollowAppearance says "Follow interface appearance"
+// in the language the app shows.
+func TermFollowAppearance() string { return In(i18n.Locale()).TermFollowAppearance() }
+
+// TermFollowAppearance says "Follow interface appearance"
+// in the language of msgs.
+func (msgs Messages) TermFollowAppearance() string {
+	return Catalog.Format(msgs.locale, "termFollowAppearance", nil)
+}
+
+// TermLightTheme says "Light appearance scheme"
+// in the language the app shows.
+func TermLightTheme() string { return In(i18n.Locale()).TermLightTheme() }
+
+// TermLightTheme says "Light appearance scheme"
+// in the language of msgs.
+func (msgs Messages) TermLightTheme() string {
+	return Catalog.Format(msgs.locale, "termLightTheme", nil)
+}
+
+// TermDarkTheme says "Dark appearance scheme"
+// in the language the app shows.
+func TermDarkTheme() string { return In(i18n.Locale()).TermDarkTheme() }
+
+// TermDarkTheme says "Dark appearance scheme"
+// in the language of msgs.
+func (msgs Messages) TermDarkTheme() string {
+	return Catalog.Format(msgs.locale, "termDarkTheme", nil)
+}
+
+// TermFollowAppearanceNote says "Choose a scheme for each appearance. The search and preview edit the selected scheme. To follow the system, set Gener…"
+// in the language the app shows.
+func TermFollowAppearanceNote() string { return In(i18n.Locale()).TermFollowAppearanceNote() }
+
+// TermFollowAppearanceNote says "Choose a scheme for each appearance. The search and preview edit the selected scheme. To follow the system, set Gener…"
+// in the language of msgs.
+func (msgs Messages) TermFollowAppearanceNote() string {
+	return Catalog.Format(msgs.locale, "termFollowAppearanceNote", nil)
+}
+
 // ThemesSource says "The color schemes that Ghostty ships, and your own in Ghostty's themes folder."
 // in the language the app shows.
 func ThemesSource() string { return In(i18n.Locale()).ThemesSource() }
@@ -4036,11 +4336,11 @@ func (msgs Messages) AppearanceDark() string {
 	return Catalog.Format(msgs.locale, "appearanceDark", nil)
 }
 
-// AppearanceNote says "System follows your computer's light or dark appearance. The terminal keeps its own color scheme (Terminal › Color …"
+// AppearanceNote says "System follows your computer's light or dark appearance. Enable Follow interface appearance under Terminal › Color …"
 // in the language the app shows.
 func AppearanceNote() string { return In(i18n.Locale()).AppearanceNote() }
 
-// AppearanceNote says "System follows your computer's light or dark appearance. The terminal keeps its own color scheme (Terminal › Color …"
+// AppearanceNote says "System follows your computer's light or dark appearance. Enable Follow interface appearance under Terminal › Color …"
 // in the language of msgs.
 func (msgs Messages) AppearanceNote() string {
 	return Catalog.Format(msgs.locale, "appearanceNote", nil)
@@ -4064,6 +4364,16 @@ func OptionsGeneral() string { return In(i18n.Locale()).OptionsGeneral() }
 // in the language of msgs.
 func (msgs Messages) OptionsGeneral() string {
 	return Catalog.Format(msgs.locale, "optionsGeneral", nil)
+}
+
+// OptionsLayout says "Layout"
+// in the language the app shows.
+func OptionsLayout() string { return In(i18n.Locale()).OptionsLayout() }
+
+// OptionsLayout says "Layout"
+// in the language of msgs.
+func (msgs Messages) OptionsLayout() string {
+	return Catalog.Format(msgs.locale, "optionsLayout", nil)
 }
 
 // OptionsTerminal says "Terminal"
@@ -6202,6 +6512,370 @@ func (msgs Messages) ImportTitle() string {
 	return Catalog.Format(msgs.locale, "importTitle", nil)
 }
 
+// KeyManagerTitle says "Key manager"
+// in the language the app shows.
+func KeyManagerTitle() string { return In(i18n.Locale()).KeyManagerTitle() }
+
+// KeyManagerTitle says "Key manager"
+// in the language of msgs.
+func (msgs Messages) KeyManagerTitle() string {
+	return Catalog.Format(msgs.locale, "keyManagerTitle", nil)
+}
+
+// KeyManagerShort says "Keys"
+// in the language the app shows.
+func KeyManagerShort() string { return In(i18n.Locale()).KeyManagerShort() }
+
+// KeyManagerShort says "Keys"
+// in the language of msgs.
+func (msgs Messages) KeyManagerShort() string {
+	return Catalog.Format(msgs.locale, "keyManagerShort", nil)
+}
+
+// KeyColName says "Name"
+// in the language the app shows.
+func KeyColName() string { return In(i18n.Locale()).KeyColName() }
+
+// KeyColName says "Name"
+// in the language of msgs.
+func (msgs Messages) KeyColName() string {
+	return Catalog.Format(msgs.locale, "keyColName", nil)
+}
+
+// KeyColType says "Type"
+// in the language the app shows.
+func KeyColType() string { return In(i18n.Locale()).KeyColType() }
+
+// KeyColType says "Type"
+// in the language of msgs.
+func (msgs Messages) KeyColType() string {
+	return Catalog.Format(msgs.locale, "keyColType", nil)
+}
+
+// KeyColBits says "Length"
+// in the language the app shows.
+func KeyColBits() string { return In(i18n.Locale()).KeyColBits() }
+
+// KeyColBits says "Length"
+// in the language of msgs.
+func (msgs Messages) KeyColBits() string {
+	return Catalog.Format(msgs.locale, "keyColBits", nil)
+}
+
+// KeysEmpty says "No keys yet. Click “Import…” to add one."
+// in the language the app shows.
+func KeysEmpty() string { return In(i18n.Locale()).KeysEmpty() }
+
+// KeysEmpty says "No keys yet. Click “Import…” to add one."
+// in the language of msgs.
+func (msgs Messages) KeysEmpty() string {
+	return Catalog.Format(msgs.locale, "keysEmpty", nil)
+}
+
+// KeyImportButton says "Import…"
+// in the language the app shows.
+func KeyImportButton() string { return In(i18n.Locale()).KeyImportButton() }
+
+// KeyImportButton says "Import…"
+// in the language of msgs.
+func (msgs Messages) KeyImportButton() string {
+	return Catalog.Format(msgs.locale, "keyImportButton", nil)
+}
+
+// KeysStoredNote says "Keys are kept in the system's credential store ({store}), not in hosts.json, and are not synced."
+// in the language the app shows.
+func KeysStoredNote(store string) string { return In(i18n.Locale()).KeysStoredNote(store) }
+
+// KeysStoredNote says "Keys are kept in the system's credential store ({store}), not in hosts.json, and are not synced."
+// in the language of msgs.
+func (msgs Messages) KeysStoredNote(store string) string {
+	return Catalog.Format(msgs.locale, "keysStoredNote", map[string]any{"store": store})
+}
+
+// KeysNoStore says "The system's credential store ({store}) is not available: keys cannot be imported."
+// in the language the app shows.
+func KeysNoStore(store string) string { return In(i18n.Locale()).KeysNoStore(store) }
+
+// KeysNoStore says "The system's credential store ({store}) is not available: keys cannot be imported."
+// in the language of msgs.
+func (msgs Messages) KeysNoStore(store string) string {
+	return Catalog.Format(msgs.locale, "keysNoStore", map[string]any{"store": store})
+}
+
+// KeyHasPassphrase says "Has a passphrase"
+// in the language the app shows.
+func KeyHasPassphrase() string { return In(i18n.Locale()).KeyHasPassphrase() }
+
+// KeyHasPassphrase says "Has a passphrase"
+// in the language of msgs.
+func (msgs Messages) KeyHasPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyHasPassphrase", nil)
+}
+
+// KeyNoPassphrase says "No passphrase"
+// in the language the app shows.
+func KeyNoPassphrase() string { return In(i18n.Locale()).KeyNoPassphrase() }
+
+// KeyNoPassphrase says "No passphrase"
+// in the language of msgs.
+func (msgs Messages) KeyNoPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyNoPassphrase", nil)
+}
+
+// KeyUsedBy says "{count, plural, =0 {Not used by any connection} one {Used by # connection} other {Used by # connections}}"
+// in the language the app shows.
+func KeyUsedBy(count int) string { return In(i18n.Locale()).KeyUsedBy(count) }
+
+// KeyUsedBy says "{count, plural, =0 {Not used by any connection} one {Used by # connection} other {Used by # connections}}"
+// in the language of msgs.
+func (msgs Messages) KeyUsedBy(count int) string {
+	return Catalog.Format(msgs.locale, "keyUsedBy", map[string]any{"count": count})
+}
+
+// DeleteKeyTitle says "Delete “{name}”?"
+// in the language the app shows.
+func DeleteKeyTitle(name string) string { return In(i18n.Locale()).DeleteKeyTitle(name) }
+
+// DeleteKeyTitle says "Delete “{name}”?"
+// in the language of msgs.
+func (msgs Messages) DeleteKeyTitle(name string) string {
+	return Catalog.Format(msgs.locale, "deleteKeyTitle", map[string]any{"name": name})
+}
+
+// DeleteKeyInUse says "{count, plural, one {# connection uses this key and will not be able to log in after it is deleted:} other {# connect…"
+// in the language the app shows.
+func DeleteKeyInUse(count int) string { return In(i18n.Locale()).DeleteKeyInUse(count) }
+
+// DeleteKeyInUse says "{count, plural, one {# connection uses this key and will not be able to log in after it is deleted:} other {# connect…"
+// in the language of msgs.
+func (msgs Messages) DeleteKeyInUse(count int) string {
+	return Catalog.Format(msgs.locale, "deleteKeyInUse", map[string]any{"count": count})
+}
+
+// DeleteKeyBody says "The key is deleted from the system's credential store ({store}) and cannot be recovered."
+// in the language the app shows.
+func DeleteKeyBody(store string) string { return In(i18n.Locale()).DeleteKeyBody(store) }
+
+// DeleteKeyBody says "The key is deleted from the system's credential store ({store}) and cannot be recovered."
+// in the language of msgs.
+func (msgs Messages) DeleteKeyBody(store string) string {
+	return Catalog.Format(msgs.locale, "deleteKeyBody", map[string]any{"store": store})
+}
+
+// ErrDeleteKey says "Could not delete the key: {error}"
+// in the language the app shows.
+func ErrDeleteKey(error string) string { return In(i18n.Locale()).ErrDeleteKey(error) }
+
+// ErrDeleteKey says "Could not delete the key: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDeleteKey(error string) string {
+	return Catalog.Format(msgs.locale, "errDeleteKey", map[string]any{"error": error})
+}
+
+// ImportKeyTitle says "Import key"
+// in the language the app shows.
+func ImportKeyTitle() string { return In(i18n.Locale()).ImportKeyTitle() }
+
+// ImportKeyTitle says "Import key"
+// in the language of msgs.
+func (msgs Messages) ImportKeyTitle() string {
+	return Catalog.Format(msgs.locale, "importKeyTitle", nil)
+}
+
+// EditKeyTitle says "Edit key"
+// in the language the app shows.
+func EditKeyTitle() string { return In(i18n.Locale()).EditKeyTitle() }
+
+// EditKeyTitle says "Edit key"
+// in the language of msgs.
+func (msgs Messages) EditKeyTitle() string {
+	return Catalog.Format(msgs.locale, "editKeyTitle", nil)
+}
+
+// FieldReplaceKeyFile says "Replace with"
+// in the language the app shows.
+func FieldReplaceKeyFile() string { return In(i18n.Locale()).FieldReplaceKeyFile() }
+
+// FieldReplaceKeyFile says "Replace with"
+// in the language of msgs.
+func (msgs Messages) FieldReplaceKeyFile() string {
+	return Catalog.Format(msgs.locale, "fieldReplaceKeyFile", nil)
+}
+
+// ReplaceKeyPlaceholder says "Optional: another key file"
+// in the language the app shows.
+func ReplaceKeyPlaceholder() string { return In(i18n.Locale()).ReplaceKeyPlaceholder() }
+
+// ReplaceKeyPlaceholder says "Optional: another key file"
+// in the language of msgs.
+func (msgs Messages) ReplaceKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "replaceKeyPlaceholder", nil)
+}
+
+// FieldKeyName says "Name"
+// in the language the app shows.
+func FieldKeyName() string { return In(i18n.Locale()).FieldKeyName() }
+
+// FieldKeyName says "Name"
+// in the language of msgs.
+func (msgs Messages) FieldKeyName() string {
+	return Catalog.Format(msgs.locale, "fieldKeyName", nil)
+}
+
+// KeyNameHint says "Connections choose the key by this name."
+// in the language the app shows.
+func KeyNameHint() string { return In(i18n.Locale()).KeyNameHint() }
+
+// KeyNameHint says "Connections choose the key by this name."
+// in the language of msgs.
+func (msgs Messages) KeyNameHint() string {
+	return Catalog.Format(msgs.locale, "keyNameHint", nil)
+}
+
+// KeyPassphraseHint says "This key is protected by a passphrase, which is required. It is saved with the key and not asked for when logging in."
+// in the language the app shows.
+func KeyPassphraseHint() string { return In(i18n.Locale()).KeyPassphraseHint() }
+
+// KeyPassphraseHint says "This key is protected by a passphrase, which is required. It is saved with the key and not asked for when logging in."
+// in the language of msgs.
+func (msgs Messages) KeyPassphraseHint() string {
+	return Catalog.Format(msgs.locale, "keyPassphraseHint", nil)
+}
+
+// KeyImportNote says "The key and its passphrase are kept in the system's credential store ({store}), not in hosts.json, and are not synced…"
+// in the language the app shows.
+func KeyImportNote(store string) string { return In(i18n.Locale()).KeyImportNote(store) }
+
+// KeyImportNote says "The key and its passphrase are kept in the system's credential store ({store}), not in hosts.json, and are not synced…"
+// in the language of msgs.
+func (msgs Messages) KeyImportNote(store string) string {
+	return Catalog.Format(msgs.locale, "keyImportNote", map[string]any{"store": store})
+}
+
+// KeyImport says "Import"
+// in the language the app shows.
+func KeyImport() string { return In(i18n.Locale()).KeyImport() }
+
+// KeyImport says "Import"
+// in the language of msgs.
+func (msgs Messages) KeyImport() string {
+	return Catalog.Format(msgs.locale, "keyImport", nil)
+}
+
+// KeyBitsLabel says "{bits} bits"
+// in the language the app shows.
+func KeyBitsLabel(bits int) string { return In(i18n.Locale()).KeyBitsLabel(bits) }
+
+// KeyBitsLabel says "{bits} bits"
+// in the language of msgs.
+func (msgs Messages) KeyBitsLabel(bits int) string {
+	return Catalog.Format(msgs.locale, "keyBitsLabel", map[string]any{"bits": bits})
+}
+
+// KeyProtected says "Protected by a passphrase"
+// in the language the app shows.
+func KeyProtected() string { return In(i18n.Locale()).KeyProtected() }
+
+// KeyProtected says "Protected by a passphrase"
+// in the language of msgs.
+func (msgs Messages) KeyProtected() string {
+	return Catalog.Format(msgs.locale, "keyProtected", nil)
+}
+
+// ErrKeyNotPrivate says "Not a private key the app can read (OpenSSH or PEM: RSA, ECDSA, Ed25519)"
+// in the language the app shows.
+func ErrKeyNotPrivate() string { return In(i18n.Locale()).ErrKeyNotPrivate() }
+
+// ErrKeyNotPrivate says "Not a private key the app can read (OpenSSH or PEM: RSA, ECDSA, Ed25519)"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotPrivate() string {
+	return Catalog.Format(msgs.locale, "errKeyNotPrivate", nil)
+}
+
+// ErrKeyIsPublic says "This is a public key: choose the private key, the file without .pub"
+// in the language the app shows.
+func ErrKeyIsPublic() string { return In(i18n.Locale()).ErrKeyIsPublic() }
+
+// ErrKeyIsPublic says "This is a public key: choose the private key, the file without .pub"
+// in the language of msgs.
+func (msgs Messages) ErrKeyIsPublic() string {
+	return Catalog.Format(msgs.locale, "errKeyIsPublic", nil)
+}
+
+// ErrKeyDuplicate says "This key is already in the key manager as “{name}”"
+// in the language the app shows.
+func ErrKeyDuplicate(name string) string { return In(i18n.Locale()).ErrKeyDuplicate(name) }
+
+// ErrKeyDuplicate says "This key is already in the key manager as “{name}”"
+// in the language of msgs.
+func (msgs Messages) ErrKeyDuplicate(name string) string {
+	return Catalog.Format(msgs.locale, "errKeyDuplicate", map[string]any{"name": name})
+}
+
+// ErrKeyPassphraseRequired says "Enter the key's passphrase"
+// in the language the app shows.
+func ErrKeyPassphraseRequired() string { return In(i18n.Locale()).ErrKeyPassphraseRequired() }
+
+// ErrKeyPassphraseRequired says "Enter the key's passphrase"
+// in the language of msgs.
+func (msgs Messages) ErrKeyPassphraseRequired() string {
+	return Catalog.Format(msgs.locale, "errKeyPassphraseRequired", nil)
+}
+
+// ErrKeyNameRequired says "Enter a name"
+// in the language the app shows.
+func ErrKeyNameRequired() string { return In(i18n.Locale()).ErrKeyNameRequired() }
+
+// ErrKeyNameRequired says "Enter a name"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNameRequired() string {
+	return Catalog.Format(msgs.locale, "errKeyNameRequired", nil)
+}
+
+// ErrKeyNameTaken says "A key named “{name}” already exists"
+// in the language the app shows.
+func ErrKeyNameTaken(name string) string { return In(i18n.Locale()).ErrKeyNameTaken(name) }
+
+// ErrKeyNameTaken says "A key named “{name}” already exists"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNameTaken(name string) string {
+	return Catalog.Format(msgs.locale, "errKeyNameTaken", map[string]any{"name": name})
+}
+
+// ErrStoreKey says "Could not save the key in the credential store ({store}): {error}"
+// in the language the app shows.
+func ErrStoreKey(store string, error string) string {
+	return In(i18n.Locale()).ErrStoreKey(store, error)
+}
+
+// ErrStoreKey says "Could not save the key in the credential store ({store}): {error}"
+// in the language of msgs.
+func (msgs Messages) ErrStoreKey(store string, error string) string {
+	return Catalog.Format(msgs.locale, "errStoreKey", map[string]any{"store": store, "error": error})
+}
+
+// ErrKeyRollback says "Could not save: {error}. Putting the key's old content back in the credential store failed too: {rollback}"
+// in the language the app shows.
+func ErrKeyRollback(error string, rollback string) string {
+	return In(i18n.Locale()).ErrKeyRollback(error, rollback)
+}
+
+// ErrKeyRollback says "Could not save: {error}. Putting the key's old content back in the credential store failed too: {rollback}"
+// in the language of msgs.
+func (msgs Messages) ErrKeyRollback(error string, rollback string) string {
+	return Catalog.Format(msgs.locale, "errKeyRollback", map[string]any{"error": error, "rollback": rollback})
+}
+
+// ErrKeyGone says "The key was deleted"
+// in the language the app shows.
+func ErrKeyGone() string { return In(i18n.Locale()).ErrKeyGone() }
+
+// ErrKeyGone says "The key was deleted"
+// in the language of msgs.
+func (msgs Messages) ErrKeyGone() string {
+	return Catalog.Format(msgs.locale, "errKeyGone", nil)
+}
+
 // ImportFrom says "Import from"
 // in the language the app shows.
 func ImportFrom() string { return In(i18n.Locale()).ImportFrom() }
@@ -7186,6 +7860,96 @@ func (msgs Messages) OptionsFileManager() string {
 	return Catalog.Format(msgs.locale, "optionsFileManager", nil)
 }
 
+// OptionsSftpMenus says "Context menus"
+// in the language the app shows.
+func OptionsSftpMenus() string { return In(i18n.Locale()).OptionsSftpMenus() }
+
+// OptionsSftpMenus says "Context menus"
+// in the language of msgs.
+func (msgs Messages) OptionsSftpMenus() string {
+	return Catalog.Format(msgs.locale, "optionsSftpMenus", nil)
+}
+
+// SftpMenuFileList says "File list"
+// in the language the app shows.
+func SftpMenuFileList() string { return In(i18n.Locale()).SftpMenuFileList() }
+
+// SftpMenuFileList says "File list"
+// in the language of msgs.
+func (msgs Messages) SftpMenuFileList() string {
+	return Catalog.Format(msgs.locale, "sftpMenuFileList", nil)
+}
+
+// SftpMenuFolderTree says "Folder tree"
+// in the language the app shows.
+func SftpMenuFolderTree() string { return In(i18n.Locale()).SftpMenuFolderTree() }
+
+// SftpMenuFolderTree says "Folder tree"
+// in the language of msgs.
+func (msgs Messages) SftpMenuFolderTree() string {
+	return Catalog.Format(msgs.locale, "sftpMenuFolderTree", nil)
+}
+
+// SftpMenuBothPlaces says "File list and folder tree"
+// in the language the app shows.
+func SftpMenuBothPlaces() string { return In(i18n.Locale()).SftpMenuBothPlaces() }
+
+// SftpMenuBothPlaces says "File list and folder tree"
+// in the language of msgs.
+func (msgs Messages) SftpMenuBothPlaces() string {
+	return Catalog.Format(msgs.locale, "sftpMenuBothPlaces", nil)
+}
+
+// SftpMenuSeparator says "Separator"
+// in the language the app shows.
+func SftpMenuSeparator() string { return In(i18n.Locale()).SftpMenuSeparator() }
+
+// SftpMenuSeparator says "Separator"
+// in the language of msgs.
+func (msgs Messages) SftpMenuSeparator() string {
+	return Catalog.Format(msgs.locale, "sftpMenuSeparator", nil)
+}
+
+// SftpMenuAddSeparator says "Add separator"
+// in the language the app shows.
+func SftpMenuAddSeparator() string { return In(i18n.Locale()).SftpMenuAddSeparator() }
+
+// SftpMenuAddSeparator says "Add separator"
+// in the language of msgs.
+func (msgs Messages) SftpMenuAddSeparator() string {
+	return Catalog.Format(msgs.locale, "sftpMenuAddSeparator", nil)
+}
+
+// SftpMenuRemoveSeparator says "Remove separator"
+// in the language the app shows.
+func SftpMenuRemoveSeparator() string { return In(i18n.Locale()).SftpMenuRemoveSeparator() }
+
+// SftpMenuRemoveSeparator says "Remove separator"
+// in the language of msgs.
+func (msgs Messages) SftpMenuRemoveSeparator() string {
+	return Catalog.Format(msgs.locale, "sftpMenuRemoveSeparator", nil)
+}
+
+// SftpMenuMoveUp says "Move up"
+// in the language the app shows.
+func SftpMenuMoveUp() string { return In(i18n.Locale()).SftpMenuMoveUp() }
+
+// SftpMenuMoveUp says "Move up"
+// in the language of msgs.
+func (msgs Messages) SftpMenuMoveUp() string {
+	return Catalog.Format(msgs.locale, "sftpMenuMoveUp", nil)
+}
+
+// SftpMenuMoveDown says "Move down"
+// in the language the app shows.
+func SftpMenuMoveDown() string { return In(i18n.Locale()).SftpMenuMoveDown() }
+
+// SftpMenuMoveDown says "Move down"
+// in the language of msgs.
+func (msgs Messages) SftpMenuMoveDown() string {
+	return Catalog.Format(msgs.locale, "sftpMenuMoveDown", nil)
+}
+
 // OptionSftpQuickDelete says "Enable Fast Delete (rm)"
 // in the language the app shows.
 func OptionSftpQuickDelete() string { return In(i18n.Locale()).OptionSftpQuickDelete() }
@@ -7244,6 +8008,36 @@ func SftpQuickDeleteWarning() string { return In(i18n.Locale()).SftpQuickDeleteW
 // in the language of msgs.
 func (msgs Messages) SftpQuickDeleteWarning() string {
 	return Catalog.Format(msgs.locale, "sftpQuickDeleteWarning", nil)
+}
+
+// FilePathBarStyle says "Path bar style"
+// in the language the app shows.
+func FilePathBarStyle() string { return In(i18n.Locale()).FilePathBarStyle() }
+
+// FilePathBarStyle says "Path bar style"
+// in the language of msgs.
+func (msgs Messages) FilePathBarStyle() string {
+	return Catalog.Format(msgs.locale, "filePathBarStyle", nil)
+}
+
+// FilePathBarInput says "Path input"
+// in the language the app shows.
+func FilePathBarInput() string { return In(i18n.Locale()).FilePathBarInput() }
+
+// FilePathBarInput says "Path input"
+// in the language of msgs.
+func (msgs Messages) FilePathBarInput() string {
+	return Catalog.Format(msgs.locale, "filePathBarInput", nil)
+}
+
+// FilePathBarBreadcrumbs says "Breadcrumb navigation"
+// in the language the app shows.
+func FilePathBarBreadcrumbs() string { return In(i18n.Locale()).FilePathBarBreadcrumbs() }
+
+// FilePathBarBreadcrumbs says "Breadcrumb navigation"
+// in the language of msgs.
+func (msgs Messages) FilePathBarBreadcrumbs() string {
+	return Catalog.Format(msgs.locale, "filePathBarBreadcrumbs", nil)
 }
 
 // OptionsFileIcons says "File icon theme"
@@ -7654,6 +8448,58 @@ func FileNameTaken(name string) string { return In(i18n.Locale()).FileNameTaken(
 // in the language of msgs.
 func (msgs Messages) FileNameTaken(name string) string {
 	return Catalog.Format(msgs.locale, "fileNameTaken", map[string]any{"name": name})
+}
+
+// DropToMove says "Drop to move to {dir}"
+// in the language the app shows.
+func DropToMove(dir string) string { return In(i18n.Locale()).DropToMove(dir) }
+
+// DropToMove says "Drop to move to {dir}"
+// in the language of msgs.
+func (msgs Messages) DropToMove(dir string) string {
+	return Catalog.Format(msgs.locale, "dropToMove", map[string]any{"dir": dir})
+}
+
+// MoveFailedTitle says "{count, plural, one {# item could not be moved} other {# items could not be moved}}"
+// in the language the app shows.
+func MoveFailedTitle(count int) string { return In(i18n.Locale()).MoveFailedTitle(count) }
+
+// MoveFailedTitle says "{count, plural, one {# item could not be moved} other {# items could not be moved}}"
+// in the language of msgs.
+func (msgs Messages) MoveFailedTitle(count int) string {
+	return Catalog.Format(msgs.locale, "moveFailedTitle", map[string]any{"count": count})
+}
+
+// MoveOthersMoved says "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}"
+// in the language the app shows.
+func MoveOthersMoved(count int, dir string) string {
+	return In(i18n.Locale()).MoveOthersMoved(count, dir)
+}
+
+// MoveOthersMoved says "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}"
+// in the language of msgs.
+func (msgs Messages) MoveOthersMoved(count int, dir string) string {
+	return Catalog.Format(msgs.locale, "moveOthersMoved", map[string]any{"count": count, "dir": dir})
+}
+
+// MoveIntoItself says "A folder can't go into itself or a folder inside it."
+// in the language the app shows.
+func MoveIntoItself() string { return In(i18n.Locale()).MoveIntoItself() }
+
+// MoveIntoItself says "A folder can't go into itself or a folder inside it."
+// in the language of msgs.
+func (msgs Messages) MoveIntoItself() string {
+	return Catalog.Format(msgs.locale, "moveIntoItself", nil)
+}
+
+// MoveFolderExists says "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other."
+// in the language the app shows.
+func MoveFolderExists(name string) string { return In(i18n.Locale()).MoveFolderExists(name) }
+
+// MoveFolderExists says "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other."
+// in the language of msgs.
+func (msgs Messages) MoveFolderExists(name string) string {
+	return Catalog.Format(msgs.locale, "moveFolderExists", map[string]any{"name": name})
 }
 
 // OptionsSync says "Sync"
@@ -8962,6 +9808,330 @@ func MoveMonitorLeft() string { return In(i18n.Locale()).MoveMonitorLeft() }
 // in the language of msgs.
 func (msgs Messages) MoveMonitorLeft() string {
 	return Catalog.Format(msgs.locale, "moveMonitorLeft", nil)
+}
+
+// LayoutMenuItem says "Layout…"
+// in the language the app shows.
+func LayoutMenuItem() string { return In(i18n.Locale()).LayoutMenuItem() }
+
+// LayoutMenuItem says "Layout…"
+// in the language of msgs.
+func (msgs Messages) LayoutMenuItem() string {
+	return Catalog.Format(msgs.locale, "layoutMenuItem", nil)
+}
+
+// LayoutHint says "Drag a block to another place; the main window follows at once."
+// in the language the app shows.
+func LayoutHint() string { return In(i18n.Locale()).LayoutHint() }
+
+// LayoutHint says "Drag a block to another place; the main window follows at once."
+// in the language of msgs.
+func (msgs Messages) LayoutHint() string {
+	return Catalog.Format(msgs.locale, "layoutHint", nil)
+}
+
+// LayoutBlockMonitor says "Server monitor"
+// in the language the app shows.
+func LayoutBlockMonitor() string { return In(i18n.Locale()).LayoutBlockMonitor() }
+
+// LayoutBlockMonitor says "Server monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitor() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitor", nil)
+}
+
+// LayoutBlockSessions says "Session list"
+// in the language the app shows.
+func LayoutBlockSessions() string { return In(i18n.Locale()).LayoutBlockSessions() }
+
+// LayoutBlockSessions says "Session list"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessions() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessions", nil)
+}
+
+// LayoutBlockPanel says "Bottom panel"
+// in the language the app shows.
+func LayoutBlockPanel() string { return In(i18n.Locale()).LayoutBlockPanel() }
+
+// LayoutBlockPanel says "Bottom panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanel() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanel", nil)
+}
+
+// LayoutBlockMonitorShort says "Monitor"
+// in the language the app shows.
+func LayoutBlockMonitorShort() string { return In(i18n.Locale()).LayoutBlockMonitorShort() }
+
+// LayoutBlockMonitorShort says "Monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitorShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitorShort", nil)
+}
+
+// LayoutBlockSessionsShort says "Sessions"
+// in the language the app shows.
+func LayoutBlockSessionsShort() string { return In(i18n.Locale()).LayoutBlockSessionsShort() }
+
+// LayoutBlockSessionsShort says "Sessions"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessionsShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessionsShort", nil)
+}
+
+// LayoutBlockPanelShort says "Panel"
+// in the language the app shows.
+func LayoutBlockPanelShort() string { return In(i18n.Locale()).LayoutBlockPanelShort() }
+
+// LayoutBlockPanelShort says "Panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanelShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanelShort", nil)
+}
+
+// LayoutBlockMonitorInline says "the server monitor"
+// in the language the app shows.
+func LayoutBlockMonitorInline() string { return In(i18n.Locale()).LayoutBlockMonitorInline() }
+
+// LayoutBlockMonitorInline says "the server monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitorInline() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitorInline", nil)
+}
+
+// LayoutBlockSessionsInline says "the session list"
+// in the language the app shows.
+func LayoutBlockSessionsInline() string { return In(i18n.Locale()).LayoutBlockSessionsInline() }
+
+// LayoutBlockSessionsInline says "the session list"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessionsInline() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessionsInline", nil)
+}
+
+// LayoutBlockPanelInline says "the bottom panel"
+// in the language the app shows.
+func LayoutBlockPanelInline() string { return In(i18n.Locale()).LayoutBlockPanelInline() }
+
+// LayoutBlockPanelInline says "the bottom panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanelInline() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanelInline", nil)
+}
+
+// LayoutTerminal says "Terminal"
+// in the language the app shows.
+func LayoutTerminal() string { return In(i18n.Locale()).LayoutTerminal() }
+
+// LayoutTerminal says "Terminal"
+// in the language of msgs.
+func (msgs Messages) LayoutTerminal() string {
+	return Catalog.Format(msgs.locale, "layoutTerminal", nil)
+}
+
+// LayoutFixed says "Fixed"
+// in the language the app shows.
+func LayoutFixed() string { return In(i18n.Locale()).LayoutFixed() }
+
+// LayoutFixed says "Fixed"
+// in the language of msgs.
+func (msgs Messages) LayoutFixed() string {
+	return Catalog.Format(msgs.locale, "layoutFixed", nil)
+}
+
+// LayoutPositionOf says "Position of {block}"
+// in the language the app shows.
+func LayoutPositionOf(block string) string { return In(i18n.Locale()).LayoutPositionOf(block) }
+
+// LayoutPositionOf says "Position of {block}"
+// in the language of msgs.
+func (msgs Messages) LayoutPositionOf(block string) string {
+	return Catalog.Format(msgs.locale, "layoutPositionOf", map[string]any{"block": block})
+}
+
+// LayoutSlotLeftTop says "Left column, top"
+// in the language the app shows.
+func LayoutSlotLeftTop() string { return In(i18n.Locale()).LayoutSlotLeftTop() }
+
+// LayoutSlotLeftTop says "Left column, top"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotLeftTop() string {
+	return Catalog.Format(msgs.locale, "layoutSlotLeftTop", nil)
+}
+
+// LayoutSlotLeftBottom says "Left column, bottom"
+// in the language the app shows.
+func LayoutSlotLeftBottom() string { return In(i18n.Locale()).LayoutSlotLeftBottom() }
+
+// LayoutSlotLeftBottom says "Left column, bottom"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotLeftBottom() string {
+	return Catalog.Format(msgs.locale, "layoutSlotLeftBottom", nil)
+}
+
+// LayoutSlotRightTop says "Right column, top"
+// in the language the app shows.
+func LayoutSlotRightTop() string { return In(i18n.Locale()).LayoutSlotRightTop() }
+
+// LayoutSlotRightTop says "Right column, top"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotRightTop() string {
+	return Catalog.Format(msgs.locale, "layoutSlotRightTop", nil)
+}
+
+// LayoutSlotRightBottom says "Right column, bottom"
+// in the language the app shows.
+func LayoutSlotRightBottom() string { return In(i18n.Locale()).LayoutSlotRightBottom() }
+
+// LayoutSlotRightBottom says "Right column, bottom"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotRightBottom() string {
+	return Catalog.Format(msgs.locale, "layoutSlotRightBottom", nil)
+}
+
+// LayoutSlotUnderTerminal says "Under the terminal"
+// in the language the app shows.
+func LayoutSlotUnderTerminal() string { return In(i18n.Locale()).LayoutSlotUnderTerminal() }
+
+// LayoutSlotUnderTerminal says "Under the terminal"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotUnderTerminal() string {
+	return Catalog.Format(msgs.locale, "layoutSlotUnderTerminal", nil)
+}
+
+// LayoutPresets says "Presets"
+// in the language the app shows.
+func LayoutPresets() string { return In(i18n.Locale()).LayoutPresets() }
+
+// LayoutPresets says "Presets"
+// in the language of msgs.
+func (msgs Messages) LayoutPresets() string {
+	return Catalog.Format(msgs.locale, "layoutPresets", nil)
+}
+
+// LayoutPresetDefault says "Default"
+// in the language the app shows.
+func LayoutPresetDefault() string { return In(i18n.Locale()).LayoutPresetDefault() }
+
+// LayoutPresetDefault says "Default"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetDefault() string {
+	return Catalog.Format(msgs.locale, "layoutPresetDefault", nil)
+}
+
+// LayoutPresetSessionsTop says "Sessions on top"
+// in the language the app shows.
+func LayoutPresetSessionsTop() string { return In(i18n.Locale()).LayoutPresetSessionsTop() }
+
+// LayoutPresetSessionsTop says "Sessions on top"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetSessionsTop() string {
+	return Catalog.Format(msgs.locale, "layoutPresetSessionsTop", nil)
+}
+
+// LayoutPresetPanelRight says "Panel right"
+// in the language the app shows.
+func LayoutPresetPanelRight() string { return In(i18n.Locale()).LayoutPresetPanelRight() }
+
+// LayoutPresetPanelRight says "Panel right"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetPanelRight() string {
+	return Catalog.Format(msgs.locale, "layoutPresetPanelRight", nil)
+}
+
+// LayoutPresetMonitorRight says "Monitor right"
+// in the language the app shows.
+func LayoutPresetMonitorRight() string { return In(i18n.Locale()).LayoutPresetMonitorRight() }
+
+// LayoutPresetMonitorRight says "Monitor right"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetMonitorRight() string {
+	return Catalog.Format(msgs.locale, "layoutPresetMonitorRight", nil)
+}
+
+// LayoutRestoreDefaults says "Restore defaults"
+// in the language the app shows.
+func LayoutRestoreDefaults() string { return In(i18n.Locale()).LayoutRestoreDefaults() }
+
+// LayoutRestoreDefaults says "Restore defaults"
+// in the language of msgs.
+func (msgs Messages) LayoutRestoreDefaults() string {
+	return Catalog.Format(msgs.locale, "layoutRestoreDefaults", nil)
+}
+
+// LayoutLocalNote says "Positions and sizes are saved on this computer only, not synced."
+// in the language the app shows.
+func LayoutLocalNote() string { return In(i18n.Locale()).LayoutLocalNote() }
+
+// LayoutLocalNote says "Positions and sizes are saved on this computer only, not synced."
+// in the language of msgs.
+func (msgs Messages) LayoutLocalNote() string {
+	return Catalog.Format(msgs.locale, "layoutLocalNote", nil)
+}
+
+// LayoutOriginalPlace says "Original place"
+// in the language the app shows.
+func LayoutOriginalPlace() string { return In(i18n.Locale()).LayoutOriginalPlace() }
+
+// LayoutOriginalPlace says "Original place"
+// in the language of msgs.
+func (msgs Messages) LayoutOriginalPlace() string {
+	return Catalog.Format(msgs.locale, "layoutOriginalPlace", nil)
+}
+
+// LayoutDragHint says "Drop on a place outlined in blue · Esc cancels"
+// in the language the app shows.
+func LayoutDragHint() string { return In(i18n.Locale()).LayoutDragHint() }
+
+// LayoutDragHint says "Drop on a place outlined in blue · Esc cancels"
+// in the language of msgs.
+func (msgs Messages) LayoutDragHint() string {
+	return Catalog.Format(msgs.locale, "layoutDragHint", nil)
+}
+
+// LayoutDropTo says "Drop: {slot}"
+// in the language the app shows.
+func LayoutDropTo(slot string) string { return In(i18n.Locale()).LayoutDropTo(slot) }
+
+// LayoutDropTo says "Drop: {slot}"
+// in the language of msgs.
+func (msgs Messages) LayoutDropTo(slot string) string {
+	return Catalog.Format(msgs.locale, "layoutDropTo", map[string]any{"slot": slot})
+}
+
+// LayoutDropBack says "Drop: back where it was"
+// in the language the app shows.
+func LayoutDropBack() string { return In(i18n.Locale()).LayoutDropBack() }
+
+// LayoutDropBack says "Drop: back where it was"
+// in the language of msgs.
+func (msgs Messages) LayoutDropBack() string {
+	return Catalog.Format(msgs.locale, "layoutDropBack", nil)
+}
+
+// LayoutDropSwap says "Drop: {slot} · swaps with {block}"
+// in the language the app shows.
+func LayoutDropSwap(slot string, block string) string {
+	return In(i18n.Locale()).LayoutDropSwap(slot, block)
+}
+
+// LayoutDropSwap says "Drop: {slot} · swaps with {block}"
+// in the language of msgs.
+func (msgs Messages) LayoutDropSwap(slot string, block string) string {
+	return Catalog.Format(msgs.locale, "layoutDropSwap", map[string]any{"slot": slot, "block": block})
+}
+
+// LayoutDropPush says "Drop: {slot} · {block} goes to {to}"
+// in the language the app shows.
+func LayoutDropPush(slot string, block string, to string) string {
+	return In(i18n.Locale()).LayoutDropPush(slot, block, to)
+}
+
+// LayoutDropPush says "Drop: {slot} · {block} goes to {to}"
+// in the language of msgs.
+func (msgs Messages) LayoutDropPush(slot string, block string, to string) string {
+	return Catalog.Format(msgs.locale, "layoutDropPush", map[string]any{"slot": slot, "block": block, "to": to})
 }
 
 // ScToggleBottomPanel says "Show or hide the bottom panel"

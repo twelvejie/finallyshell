@@ -14,6 +14,9 @@ type Confirmation struct {
 	// OK is the button that goes ahead, Cancel the one that does not, which
 	// Escape and closing the box answer too.
 	OK, Cancel string
+	// Parent is the window the box shows over: the first main window for
+	// "", as for one that is not open or is hidden in the tray.
+	Parent WindowKind
 }
 
 // confirmsClose tells whether closing s asks first: an SSH session that is
@@ -72,13 +75,17 @@ func (a *App) confirmClose(q Confirmation, do func()) {
 		return
 	}
 	a.askingCloseSession = true
+	w := a.mainWin // the window that asks
+	q.Parent = a.kind
 	go func() {
 		yes := a.plat.Confirm(q)
 		a.post(func() {
-			a.askingCloseSession = false
-			if yes {
-				do()
-			}
+			a.in(w, func() {
+				a.askingCloseSession = false
+				if yes {
+					do()
+				}
+			})
 		})
 	}()
 }
@@ -92,6 +99,11 @@ func (a *App) confirmClose(q Confirmation, do func()) {
 //
 // * unless "Confirm before closing" is off. A system without a tray (Linux
 // without AppIndicator) closes as with the tray off.
+//
+// This is the first main window's. The other main windows hide to the
+// tray with it (the platform hides them, closeWindows leaves them open)
+// and show again with it; quitting asks about the sessions of every
+// window. Their own close button closes their sessions (mainwin.go).
 
 // CloseRequested tells whether the main window may close now, as the user
 // asks with its close button: the platform calls it on the UI thread, and
@@ -164,7 +176,7 @@ func (a *App) QuitRequested() bool {
 // which quitting ends: local terminals whose program runs too.
 func (a *App) liveSessions() int {
 	n := 0
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if s.status == statusConnected || s.status == statusConnecting {
 			n++
 		}

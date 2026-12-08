@@ -31,9 +31,10 @@ type Settings struct {
 	Appearance Appearance `json:"appearance,omitempty"`
 
 	// The sizes of the window's panes, as the user last dragged their
-	// dividers: the sidebar's and the folder tree's widths in DIPs, the
-	// server monitor's share of the sidebar and the terminal's of the main
-	// area in percent. Zero is the app's default.
+	// dividers: the left column's and the folder tree's widths in DIPs,
+	// the left column's top block's share of its height (the server
+	// monitor's, by default) and the terminal's of the main area in
+	// percent. Zero is the app's default.
 	SidebarWidth    float32 `json:"sidebarWidth,omitempty"`
 	MonitorPercent  float32 `json:"monitorPercent,omitempty"`
 	TerminalPercent float32 `json:"terminalPercent,omitempty"`
@@ -57,19 +58,32 @@ type Settings struct {
 	// its row of tabs, as the user left it.
 	BottomPanelHidden bool `json:"bottomPanelHidden,omitempty"`
 	// BottomPanelSide is where the bottom panel is: "" under the
-	// terminal, PanelRight in a column on the terminal's right.
+	// terminal, PanelRight in a column on the terminal's right. Read only
+	// from a file without the slots below (BottomPanelSlot).
 	BottomPanelSide string `json:"bottomPanelSide,omitempty"`
 	// RightPanelWidth is the width of the column on the terminal's right,
 	// in DIPs, as last dragged. Zero is the app's default.
 	RightPanelWidth float32 `json:"rightPanelWidth,omitempty"`
 	// MonitorSide is where the server monitor is: "" at the top left,
 	// over the session list, PanelRight in the column on the terminal's
-	// right.
+	// right. Read only from a file without the slots below (MonitorSlot).
 	MonitorSide string `json:"monitorSide,omitempty"`
-	// RightMonitorPercent is the monitor's share of the right column's
-	// height above the bottom panel, when both are there. Zero is the
-	// app's default.
+	// RightMonitorPercent is the share of the right column's height
+	// that its top block takes, when both its places are taken. Zero is
+	// the app's default. (The name is from when only the monitor could be
+	// on top; MonitorPercent is the same for the left column.)
 	RightMonitorPercent float32 `json:"rightMonitorPercent,omitempty"`
+
+	// The places of the window's movable blocks, as the Layout page of
+	// the options sets them (a Slot each): the server monitor, the
+	// session list and the bottom panel. All three empty, as in a file
+	// written before them, read BottomPanelSide and MonitorSide instead;
+	// a combination that is not possible reads as the default layout.
+	// BottomPanelSide and MonitorSide are still written beside them, as
+	// near as they can say it, for older versions of the app.
+	MonitorSlot     Slot `json:"monitorSlot,omitempty"`
+	SessionListSlot Slot `json:"sessionListSlot,omitempty"`
+	BottomPanelSlot Slot `json:"bottomPanelSlot,omitempty"`
 
 	// The command editor of the Commands tab, this device's own as the
 	// pane sizes; its text is in CommandEditorFile.
@@ -181,6 +195,13 @@ type Settings struct {
 	// TermTheme is the color scheme, the name of a theme of Ghostty's: ""
 	// for DefaultTermTheme.
 	TermTheme string `json:"termTheme,omitempty"`
+	// TermFollowAppearance chooses separate schemes for light and dark
+	// windows. TermTheme remains the choice when this is off.
+	TermFollowAppearance bool `json:"termFollowAppearance,omitempty"`
+	// TermLightTheme and TermDarkTheme are Ghostty scheme names when
+	// following the window: "" for DefaultTermLightTheme and DefaultTermTheme.
+	TermLightTheme string `json:"termLightTheme,omitempty"`
+	TermDarkTheme  string `json:"termDarkTheme,omitempty"`
 	// TermBackground is the background image: the file name of the app's
 	// copy of it, in Dir(); "" for none.
 	TermBackground string `json:"termBackground,omitempty"`
@@ -225,11 +246,18 @@ type Settings struct {
 	// "<publisher>.<extension>/<theme>" for one installed from a VSIX or in
 	// an editor such as VS Code.
 	FileIconTheme string `json:"fileIconTheme,omitempty"`
+	// SFTPMenuOrder stores action IDs and separators for the file list and folder tree.
+	SFTPMenuOrder Names `json:"sftpMenuOrder,omitempty"`
+	// SFTPMenuHidden stores the action IDs omitted from those menus.
+	SFTPMenuHidden Names `json:"sftpMenuHidden,omitempty"`
 	// SFTPQuickDelete shows the opt-in Fast Delete (rm) menu item on this device.
 	SFTPQuickDelete bool `json:"sftpQuickDelete,omitempty"`
 	// NoConfirmSFTPQuickDelete starts fast deletion without a confirmation.
 	// By default both delete actions ask first.
 	NoConfirmSFTPQuickDelete bool `json:"noConfirmSftpQuickDelete,omitempty"`
+	// FilePathBreadcrumbs shows clickable folders in the file panel's path
+	// bar. The default is an editable path field.
+	FilePathBreadcrumbs bool `json:"filePathBreadcrumbs,omitempty"`
 	// NoFollowTerminalDir keeps the file panel where the user browsed it
 	// when the shell's working directory changes; by default the panel
 	// goes to it (the toggle in the panel's toolbar).
@@ -290,6 +318,19 @@ const LeftPanelConnections = "connections"
 // Settings.MonitorSide with the monitor, in the column on the terminal's
 // right.
 const PanelRight = "right"
+
+// Slot is a place of the main window that a movable block takes
+// (Settings.MonitorSlot and the others): the top or bottom of the column
+// on the terminal's left or right, or under the terminal.
+type Slot string
+
+const (
+	SlotLeftTop       Slot = "leftTop"
+	SlotLeftBottom    Slot = "leftBottom"
+	SlotRightTop      Slot = "rightTop"
+	SlotRightBottom   Slot = "rightBottom"
+	SlotUnderTerminal Slot = "underTerminal"
+)
 
 // The keepalive of Settings.KeepAliveSeconds.
 const (
@@ -373,6 +414,7 @@ const (
 	DefaultTermFontFamily    = "JetBrains Mono, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
 	DefaultTermFontSize      = 13.5
 	DefaultTermTheme         = "Tomorrow Night"
+	DefaultTermLightTheme    = "Tomorrow"
 	DefaultBackgroundOpacity = 30
 )
 

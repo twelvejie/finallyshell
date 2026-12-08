@@ -139,6 +139,12 @@ func (a *App) openPanelWindow(s *Session, tab int) {
 // panelWindowView is the window of the panel row p: its session's bottom
 // panel, on p's tab, and the dialogs the panel raises.
 func (a *App) panelWindowView(c *ui.Context, p *Session) {
+	a.inWindowOf(p, func() { a.buildPanelWindow(c, p) })
+}
+
+// buildPanelWindow is panelWindowView with the window of p's session in
+// use.
+func (a *App) buildPanelWindow(c *ui.Context, p *Session) {
 	a.drawing = p
 	defer func() {
 		a.stopUnseenPolls()
@@ -167,17 +173,19 @@ func (a *App) panelWindowClosed(p *Session) {
 // dropPanelRow takes the panel row p out of the list, the selected row
 // staying selected.
 func (a *App) dropPanelRow(p *Session) {
-	i := slices.Index(a.sessions, p)
-	if i < 0 {
-		return
-	}
-	a.sessions = slices.Delete(a.sessions, i, i+1)
-	if a.active >= i && a.active > 0 {
-		a.active--
-	}
-	if len(a.sessions) == 0 {
-		a.active = -1
-	}
+	a.inWindowOf(p, func() {
+		i := slices.Index(a.sessions, p)
+		if i < 0 {
+			return
+		}
+		a.sessions = slices.Delete(a.sessions, i, i+1)
+		if a.active >= i && a.active > 0 {
+			a.active--
+		}
+		if len(a.sessions) == 0 {
+			a.active = -1
+		}
+	})
 }
 
 // closePanelWindow closes the window of the panel row p, and its row.
@@ -223,7 +231,13 @@ func (a *App) dialogHere(s *Session) bool {
 	if a.drawing != nil {
 		return p == a.drawing
 	}
-	return p == nil
+	// The main window that has s; the first one for a session closed
+	// since, whose dialog still closes there.
+	w := a.winOf(s)
+	if w == nil {
+		w = a.wins[0]
+	}
+	return p == nil && w == a.mainWin
 }
 
 // panelCornerButtons are the buttons at the right end of the bottom
@@ -281,10 +295,10 @@ func listLabel(s *Session) string {
 // panelRow is the row of the panel row p in the session list: indented
 // under its session's, one line with the icon of a window and its tab's
 // name. A click brings its window to the front: the row takes the click
-// itself, so the list never selects it. It reports whether the user
-// closed it.
-func (a *App) panelRow(c *ui.Context, p *Session) (closed bool) {
-	row := ui.Row(c).Gap(8).Padding(5, 4, 5, 8+panelIndent).Radius(5).AlignItems(ui.Center).
+// itself, so the list never selects it. It does not drag: its session
+// takes it along. It reports whether the user closed it.
+func (a *App) panelRow(c *ui.Context, p *Session) (row ui.Element, closed bool) {
+	row = ui.Row(c).Gap(8).Padding(5, 4, 5, 8+panelIndent).Radius(5).AlignItems(ui.Center).
 		Tooltip(panelLabel(p)).Role(ui.RoleButton).Label(panelLabel(p)).Cursor(ui.CursorPointer)
 	hovered := row.Hovered()
 	if hovered {
@@ -313,5 +327,5 @@ func (a *App) panelRow(c *ui.Context, p *Session) (closed bool) {
 	if row.Clicked() && !closed {
 		a.plat.FocusWindow(panelKind(p))
 	}
-	return closed
+	return row, closed
 }

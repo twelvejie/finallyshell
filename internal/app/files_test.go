@@ -431,7 +431,7 @@ func TestFileSearchPlaces(t *testing.T) {
 		}
 		return r.X - 4 - (left + 8)
 	}
-	for _, width := range []float32{defaultRightWidth, rightLimits.first} {
+	for _, width := range []float32{defaultRightWidth, panelColumnMinWidth} {
 		a.rightWidth = width
 		a.setPanelOnRight(true)
 		a.bottomTab = tabFiles

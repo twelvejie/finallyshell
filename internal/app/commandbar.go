@@ -256,15 +256,20 @@ func (a *App) sendBar(s *Session, e barEdit) {
 // Without, it is only typed, for the user to finish; the bar and the
 // quick commands (quickcmds.go) send through it.
 func (a *App) sendLine(s *Session, line string, enter bool) {
-	term := s.term()
-	if !enter {
-		term.Send([]byte(line))
-		return
-	}
-	term.Send([]byte(line + "\r"))
-	s.shellCommandSent()
-	if cmd := strings.TrimSpace(line); a.historyOn() && config.Keepable(cmd) {
+	s.pane().sendShellLine(line, enter)
+	if cmd := strings.TrimSpace(line); enter && a.historyOn() && config.Keepable(cmd) {
 		a.addHistory(s.historyID(), cmd)
+	}
+}
+
+// sendShellLine types into this pane using its terminal's encoding.
+func (p *pane) sendShellLine(line string, enter bool) {
+	if enter {
+		line += "\r"
+	}
+	p.term.Send([]byte(line))
+	if enter {
+		p.shellCommandSent()
 	}
 }
 

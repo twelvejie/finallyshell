@@ -39,7 +39,10 @@ func (f *fileState) setEntries(dir string, entries []remotefs.Entry) {
 		cursor = ""
 		f.closeSearch()
 	}
-	f.cwd, f.pathEdit, f.entries = dir, dir, entries
+	f.cwd, f.entries = dir, entries
+	if !f.pathEditing {
+		f.pathEdit = dir
+	}
 	f.subdirs[dir] = dirNames(dir, entries)
 	f.sortKeeping(cursor)
 }

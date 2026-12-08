@@ -197,27 +197,7 @@ func (a *App) filesChanged(d *fileDialog, made string, gone []string, err error)
 	s := d.sess
 	f := &s.files
 	cwd := f.cwd
-	// moved moves the tree's folders under from to to, or forgets them
-	// for "".
-	moved := func(from, to string) {
-		for k := range f.subdirs {
-			if within(k, from) {
-				delete(f.subdirs, k)
-			}
-		}
-		var open []string
-		for k := range f.tree.Open.All() {
-			if within(k, from) {
-				open = append(open, k)
-			}
-		}
-		for _, k := range open {
-			f.tree.Open.Remove(k)
-			if to != "" {
-				f.tree.Open.Add(to + strings.TrimPrefix(k, from))
-			}
-		}
-	}
+	moved := f.treeMoved
 	switch d.op {
 	case opChmod:
 		if err == nil && cwd == d.dir {
@@ -252,6 +232,28 @@ func (a *App) filesChanged(d *fileDialog, made string, gone []string, err error)
 	}
 	if cwd != "" {
 		a.openDir(s, cwd)
+	}
+}
+
+// treeMoved moves the tree's folders under from to to, or forgets them
+// for "".
+func (f *fileState) treeMoved(from, to string) {
+	for k := range f.subdirs {
+		if within(k, from) {
+			delete(f.subdirs, k)
+		}
+	}
+	var open []string
+	for k := range f.tree.Open.All() {
+		if within(k, from) {
+			open = append(open, k)
+		}
+	}
+	for _, k := range open {
+		f.tree.Open.Remove(k)
+		if to != "" {
+			f.tree.Open.Add(to + strings.TrimPrefix(k, from))
+		}
 	}
 }
 
@@ -356,65 +358,21 @@ func (a *App) fileDeleteMenu(m *ui.Menu, s *Session, selected, shortcut bool, ru
 	var item *ui.MenuItem
 	if a.settings.SFTPQuickDelete {
 		item = m.Submenu(locales.Delete(), func(m *ui.Menu) {
-			if m.Item(locales.SftpRegularDelete()).Disabled(!selected).Chosen() && selected {
+			if m.Item(locales.SftpRegularDelete()).ID("file:regularDelete").Disabled(!selected).Chosen() && selected {
 				run(false)
 			}
 			fast := selected && s.client != nil
-			if m.Item(locales.SftpQuickDelete()).Disabled(!fast).Chosen() && fast {
+			if m.Item(locales.SftpQuickDelete()).ID("file:fastDelete").Disabled(!fast).Chosen() && fast {
 				run(true)
 			}
-		}).Disabled(!selected)
+		}).ID("file:delete").Disabled(!selected)
 	} else {
-		item = m.Item(locales.Delete()).Disabled(!selected)
+		item = m.Item(locales.Delete()).ID("file:delete").Disabled(!selected)
 		if item.Chosen() && selected {
 			run(false)
 		}
 	}
 	if shortcut {
 		item.Shortcut(0, ui.KeyDelete)
-	}
-}
-
-// treeMenu is the context menu of the folder dir in the folder tree: it
-// acts on dir, not on the current folder, and doesn't open it.
-func (a *App) treeMenu(c *ui.Context, m *ui.Menu, s *Session, dir string) {
-	f := &s.files
-	if m.Item(locales.OpenFolder()).Chosen() {
-		a.openDir(s, dir)
-	}
-	m.Separator()
-	a.uploadMenuItems(m, s, dir)
-	if dir != "/" && m.Item(locales.DownloadAsArchive()).Chosen() {
-		a.downloadDirArchive(s, dir)
-	}
-	m.Separator()
-	if m.Item(locales.NewFolder()).Chosen() {
-		a.askNew(s, dir, opMkdir)
-	}
-	if m.Item(locales.NewFile()).Chosen() {
-		a.askNew(s, dir, opCreate)
-	}
-	if dir != "/" {
-		m.Separator()
-		if m.Item(locales.Rename()).Chosen() {
-			a.askRename(s, dir, true)
-		}
-		if m.Item(locales.ChangePermissions()).Chosen() {
-			a.askFilePermissions(s, dir)
-		}
-		a.fileDeleteMenu(m, s, true, false, func(quick bool) {
-			a.deleteFiles(s, path.Dir(dir), []string{path.Base(dir)}, true, quick)
-		})
-	}
-	m.Separator()
-	if m.Item(locales.Refresh()).Chosen() {
-		if dir == f.cwd {
-			a.openDir(s, dir)
-		} else {
-			a.loadSubdirs(s, dir)
-		}
-	}
-	if m.Item(locales.CopyPath()).Chosen() {
-		c.WriteClipboard(dir)
 	}
 }

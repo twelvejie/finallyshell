@@ -17,6 +17,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - [commandeditor.txt](#commandeditortxt)
 - [updater.json](#updaterjson)
 - [mygo.json 里的 updates](#mygojson-里的-updates)
+- [密钥管理的私钥](#密钥管理的私钥)
 - [密码存在哪里](#密码存在哪里)
 
 ## 配置目录
@@ -29,6 +30,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `hosts.v1.json` | 迁移第 1 版的 `hosts.json` 时保留的原文件。 |
 | `hosts.json.broken-<日期-时间>` | 读不出来的 `hosts.json` 的副本。 |
 | `settings.json` | 选项（见下面）。 |
+| `keys.json` | 密钥管理里的私钥：名称、类型、指纹，不含私钥内容（见[密钥管理的私钥](#密钥管理的私钥)）。不参加同步。 |
 | `known_hosts` | 信任过的主机指纹。 |
 | `mcp-allowed.json` | 无需询问、直到撤销都可以运行命令的编程智能体（“选项 › MCP”），按 MCP 客户端名称记录，以及允许的时间。这台电脑自己的，不同步。 |
 | `agent-activity.json` | 编程智能体在每台主机上做过的事（“智能体”页、`get_activity`）：每台主机最近 100 条，最多 90 天，带每条命令输出的末尾。除非“选项 › 同步”关掉，否则会不带输出地同步到同步文件旁边的 `finallyshell-activity.json`。 |
@@ -60,6 +62,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
     "auth": "key", "keyPath": "~/.ssh/id_ed25519",
     "folder": "f2", "notes": "备注", "noMonitor": true,
     "termType": "vt220", "backspace": "ctrl-h", "noRememberPassword": true,
+    "loginCommandId": "c1",
     "monitorIfaces": ["eth0", "wg0"],
     "proxy": {"kind": "jump", "jumpHost": "h2"},
     "tunnels": [
@@ -98,7 +101,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 
 ### 文件夹、已删除的主机和其他字段
 
-- `auth` 是主机的登录方式：`password`（密码）、`key`（私钥，私钥文件在 `keyPath`）或 `agent`：用 [settings.json](#settingsjson) 里 `sshAgent` 地址上的 SSH Agent 里的私钥登录，不保存密码或私钥密码。不支持 SSH Agent 的旧版本把 `agent` 当作 `password`：同步到旧版本的主机在那里会要求输入密码，在那里保存后就变成密码主机。
+- `auth` 是主机的登录方式：`password`（密码）、`key`（私钥，私钥文件在 `keyPath`，或者是密钥管理里的私钥，在 `keyId` 和 `keyFingerprint`，见[密钥管理的私钥](#密钥管理的私钥)）或 `agent`：用 [settings.json](#settingsjson) 里 `sshAgent` 地址上的 SSH Agent 里的私钥登录，不保存密码或私钥密码。不支持 SSH Agent 的旧版本把 `agent` 当作 `password`：同步到旧版本的主机在那里会要求输入密码，在那里保存后就变成密码主机。
 - `folder` 是主机所在文件夹的 ID，空表示顶层。文件夹用 `parent` 嵌套。
 - 有 `deletedAt`（删除时间）的主机是已删除的，只在连接管理器勾选“显示已删除”时列出。
 - `createdAt` 是添加时间，快速连接按它排没连接过的主机。以前的版本保存的主机没有这个字段。
@@ -114,6 +117,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `backspace` | 跟随全局设置（`termBackspace`）。 | `del`：退格键发送 `^?`；`ctrl-h`：发送 `^H`。 |
 | `delete` | 跟随全局设置（`termDelete`）。 | `vt220`：删除键发送 `ESC [3~`；`del`：`^?`；`ctrl-h`：`^H`。 |
 | `encoding` | 跟随全局设置（`termEncoding`）。 | `utf-8`、`gbk`、`gb18030`、`big5`、`shift_jis`、`euc-jp`、`euc-kr`、`iso-8859-1` 或 `windows-1252`；不认识的值按 UTF-8。 |
+| `loginCommandId` | 不发送登录命令。 | 保存的[快捷命令](#quickcommandsjson)的 ID。如果本机缺少该命令，主机会保留 ID，并跳过发送。 |
 | `noRememberPassword` | 记住密码。 | `true`：关掉了“记住密码”。 |
 
 ### 安全
@@ -153,14 +157,20 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `termLineHeight` | 行高，字体本身行高的倍数，0.8 到 2。 | 1 |
 | `termFontWeight` | 粗细：300、400、500、600 或 700。 | 400 |
 | `termNoLigatures` | `true` 时关掉连字。 | 开启连字。 |
-| `termTheme` | Ghostty 配色的名称。 | Tomorrow Night |
+| `termTheme` | 关闭跟随界面外观时使用的 Ghostty 配色名称。 | Tomorrow Night |
+| `termFollowAppearance` | `true` 时终端配色随窗口的浅色或深色外观切换。 | 关。 |
+| `termLightTheme` | 开启跟随界面外观时浅色窗口使用的 Ghostty 配色。 | Tomorrow |
+| `termDarkTheme` | 开启跟随界面外观时深色窗口使用的 Ghostty 配色。 | Tomorrow Night |
 | `termBackground` | 背景图片副本的文件名。 | 没有图片。 |
 | `termBackgroundFit` | `contain` 或 `tile`。 | 铺满。 |
 | `termBackgroundOpacity` | 图片的不透明度（百分比），5 到 100。 | 30 |
 | `keepManagerOpen` | `true` 时连接后不关闭连接管理器。 | 关闭。 |
 | `fileIconTheme` | `minimal`、`bundled:seti` 或 `<发布者>.<名称>/<主题 ID>`。 | Material Icon Theme |
+| `sftpMenuOrder` | SFTP 文件列表和目录树右键菜单中的操作 ID 与分隔线 `-` 的顺序。 | 内置顺序 |
+| `sftpMenuHidden` | 在两处 SFTP 右键菜单中隐藏的操作 ID。 | 无 |
 | `sftpQuickDelete` | 在文件面板右键菜单中显示“快速删除（rm）”。仅保存在本机。 | 关闭 |
 | `noConfirmSftpQuickDelete` | 选择“快速删除（rm）”后立即开始删除。仅保存在本机。 | 关闭（先确认） |
+| `filePathBreadcrumbs` | `true` 时文件面板的地址栏显示面包屑导航。 | 路径输入框。 |
 | `noFollowTerminalDir` | `true` 时 shell 的目录变了，文件面板也留在原处。 | 跟随。 |
 | `noAgentIcons` | `true` 时会话标签上不显示其中运行的编程智能体的图标，也不再为此读取 shell 前台的程序。 | 显示。 |
 | `noCommandBar` | `true` 时不显示终端下方的命令输入框，它的功能也都不用。 | 显示。 |
@@ -172,16 +182,17 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `geoLocationsV6` | IPv6 数据的同样设置。 | 第一次出现 IPv6 对端时询问。 |
 | `geoOnline` | `true` 在线查询（ip-api.com）数据中没有城市或运营商的地址。 | 关闭。 |
 | `mcp` | `true` 允许编程智能体通过应用的 MCP 服务器使用保存的连接（“选项 › MCP”）。这台电脑自己的设置，不同步。 | 关闭。 |
-| `sidebarWidth`、`treeWidth` | 左边栏和文件面板目录树的宽度，最后一次拖动的结果。 | 程序的默认值。 |
-| `monitorPercent`、`terminalPercent` | 服务器监控占左边栏的比例、终端占主区域的比例，单位是百分比。 | 程序的默认值。 |
+| `sidebarWidth`、`treeWidth` | 左栏和文件面板目录树的宽度，最后一次拖动的结果。 | 程序的默认值。 |
+| `monitorPercent`、`terminalPercent` | 左栏上部占左栏高度的比例（默认是服务器监控），终端占它和终端下方那块之间的比例，单位是百分比。 | 程序的默认值。 |
 | `monitorHidden` | 在服务器监控的右键菜单里隐藏的部分，对所有主机都一样：`uptime`、`cpu`、`processes`、`network`、`latency`、`disks` 中的任意几个，比如 `["processes", "disks"]`。以后版本新增的部分在隐藏之前都显示。 | 全部显示。 |
 | `procListPercent`、`procFieldsPercent` | “进程”页里进程列表（在详情上方）所占的比例，和详情里字段（在环境变量旁边）所占的比例，单位是百分比。 | 程序的默认值。 |
 | `netListPercent` | “网络”页里表格（在连接和路由追踪标签上方）所占的比例，单位是百分比。 | 程序的默认值。 |
 | `bottomPanelHidden` | `true` 把终端下方的底部面板收起，只留一行标签；面板在右边时隐藏右边那一栏。 | 展开。 |
-| `bottomPanelSide` | `right` 把底部面板放到终端右边的一栏。 | `""`，在终端下方。 |
-| `rightPanelWidth` | 终端右边那一栏的宽度，单位 DIP，最后一次拖动的结果。 | 程序的默认值（460）。 |
-| `monitorSide` | `right` 把服务器监控放到终端右边那一栏的上部，会话列表占满左边一栏。 | `""`，在左上。 |
-| `rightMonitorPercent` | 监控和底部面板都在右边时，监控占右边一栏高度的比例，单位是百分比。 | 程序的默认值（45）。 |
+| `monitorSlot`、`sessionListSlot`、`bottomPanelSlot` | 服务器监控、会话列表和底部面板的位置（选项的“布局”页）：`leftTop`、`leftBottom`、`rightTop`、`rightBottom` 或 `underTerminal`。监控和会话列表可以是 `underTerminal` 以外的任何一个；面板可以是 `underTerminal`、`rightTop` 或 `rightBottom`。两块在同一个位置、一块在它不能去的位置，或三个缺了一个，都按默认布局读。 | 监控 `leftTop`，会话列表 `leftBottom`，面板 `underTerminal`；文件里三个都没有时改读 `bottomPanelSide` 和 `monitorSide`。 |
+| `bottomPanelSide` | 已由 `bottomPanelSlot` 取代，只在文件里没有这几个位置键时读取：`right` 把底部面板放到右栏下部。仍和位置键一起写入（面板在右栏时为 `right`），给旧版本的程序读。 | `""`，在终端下方。 |
+| `rightPanelWidth` | 终端右边那一栏的宽度，单位 DIP，最后一次拖动的结果，不论里面放的是哪几块：面板在里面时至少 410，否则至少 180。 | 程序的默认值（460）。 |
+| `monitorSide` | 已由 `monitorSlot` 取代，只在文件里没有这几个位置键时读取：`right` 把服务器监控放到右栏上部。仍和位置键一起写入（监控在右栏时为 `right`），给旧版本的程序读；旧版本不论会话列表在哪里，都把它显示在左栏。 | `""`，在左上。 |
+| `rightMonitorPercent` | 右栏两个位置都有块时，上部占右栏高度的比例，单位是百分比。 | 程序的默认值（45）。 |
 | `commandEditorShown` | `true` 在命令页里显示命令编辑器。 | 隐藏。 |
 | `commandEditorWidth` | 命令编辑器在命令按钮旁边时的宽度，单位 DIP，最后一次拖动的结果。 | 程序的默认值（460）。 |
 | `commandEditorPercent` | 命令页太窄、命令编辑器放在按钮下面时，命令按钮占命令页高度的比例，单位是百分比。 | 程序的默认值（40）。 |
@@ -208,7 +219,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `auto` | `true` 时自动同步。 | 关闭。 |
 | `interval` | 自动同步的间隔分钟数：5、15、30 或 60。 | 15 |
 
-`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`downloadDir`、`askDownloadDir`、`sftpQuickDelete`、`noConfirmSftpQuickDelete`、`sync`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`mcp`、`leftPanelPage` 和 `connectionTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
+`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`monitorSlot`、`sessionListSlot`、`bottomPanelSlot`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`downloadDir`、`askDownloadDir`、`sftpQuickDelete`、`noConfirmSftpQuickDelete`、`sftpMenuOrder`、`sftpMenuHidden`、`sync`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`mcp`、`leftPanelPage` 和 `connectionTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
 
 另有两个文件属于同步，和 `hosts.json` 放在一起：
 
@@ -276,6 +287,33 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - `publicKey` 是给更新签名的密钥的公钥。已安装的副本只接受用对应私钥签名的更新，私钥是仓库的 secret `MYGO_UPDATER_PRIVATE_KEY`，从不放进仓库（见[给更新签名](development.md#给更新签名)）。
 - `github` 是仓库，应用从它最新的发布读取更新清单。
 
+## 密钥管理的私钥
+
+[密钥管理](features.md#密钥管理)里的私钥存在两个地方，都只在这台电脑上：都不在 `hosts.json` 里，也不在同步的内容里，“包括已保存的密码”也不包括它们。
+
+配置目录里的 `keys.json` 列出私钥，不含任何机密：
+
+```json
+{
+  "version": 1,
+  "keys": [{
+    "id": "k5f0c2a9e41b7d388", "name": "prod-deploy", "type": "ED25519", "bits": 256,
+    "fingerprint": "SHA256:q3VfZt…", "encrypted": true, "createdAt": "2026-12-01T09:00:00+08:00"
+  }]
+}
+```
+
+`id` 是随机的，`type` 是 `RSA`、`ECDSA`、`ED25519` 或 `DSA`，`bits` 是长度（不知道时没有），`fingerprint` 是公钥的 SHA256 指纹，`encrypted` 表示私钥有密码。
+
+私钥文件的内容和私钥密码存在凭据存储里（见[密码存在哪里](#密码存在哪里)）。MyGo 在所有系统上每条最多存 2,560 字节（`mygo.MaxSecretSize`，是 Windows 凭据管理器的上限；钥匙串和 Secret Service 能存更多，但 MyGo 在所有系统上都拒绝更大的），比 PEM 格式的 RSA 4096 私钥小，所以一把私钥分几条存：
+
+- `sshkey/<私钥 ID>/<代>/<n>`，n 从 0 开始：`{"key": <文件内容，base64>, "passphrase": "…"}` 的各个分段，每段最多 2,048 字节；
+- `sshkey/<私钥 ID>`：最后写，内容是 `v1 <代> <段数> <整体的 SHA-256，十六进制>`。
+
+只有最后那条在、并且每一段都和校验值对得上时才使用这把私钥：写到一半中断的私钥永远不会被使用，程序还会删掉已经写进去的分段。换私钥内容（“编辑”）时先写新一代的分段，再写最后那条，再删旧的分段，所以失败时旧私钥还在。删除时先删最后那条，再删分段。一把 RSA 4096 私钥占三段。
+
+用私钥管理里私钥的主机，在 `hosts.json` 里有 `keyId`（私钥的 `id`）和 `keyFingerprint`（它的指纹），没有 `keyPath`。在另一台电脑上（比如同步过去后），同一把私钥的 ID 不同：主机就用指纹相同的私钥，没有时显示缺少私钥。没有密钥管理的旧版本会保留这两个字段（它们保留所有不认识的字段），把这样的主机看作没有私钥文件的私钥主机。
+
 ## 密码存在哪里
 
 密码和私钥密码用 MyGo 的 `mygo.Secrets` 存在系统的凭据存储里，由系统为当前用户加密。服务名是 `finallyshell`，不是应用的 identifier：这样 `mygo dev`、`go run` 和安装版用的是同一份，和它们共用 `hosts.json` 一样。键是：
@@ -283,6 +321,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - `host/<主机 ID>/password`：密码；
 - `host/<主机 ID>/passphrase`：私钥密码；
 - `host/<主机 ID>/proxy-password`：这台主机的 SOCKS5 或 HTTP 代理的密码；
+- `sshkey/<私钥 ID>` 和 `sshkey/<私钥 ID>/…`：密钥管理里的一把私钥和它的私钥密码（见[密钥管理的私钥](#密钥管理的私钥)）；
 - `sync/password`：同步密码（见[同步](features.md#同步)）；
 - `sync/<服务>/credential`：同步服务（`gist`、`webdav` 或 `s3`）的令牌、密码或私有访问密钥。
 

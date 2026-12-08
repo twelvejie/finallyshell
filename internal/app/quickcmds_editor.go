@@ -105,14 +105,19 @@ func quickGroupChoices(store *config.QuickCommands) (ids, labels []string) {
 	ids, labels = []string{""}, []string{locales.QuickNoGroup()}
 	used := map[string]bool{labels[0]: true}
 	for _, g := range store.Groups {
-		label := g.Name
-		for n := 2; used[label]; n++ {
-			label = fmt.Sprintf("%s (%d)", g.Name, n)
-		}
-		used[label] = true
-		ids, labels = append(ids, g.ID), append(labels, label)
+		ids = append(ids, g.ID)
+		labels = append(labels, uniqueQuickLabel(g.Name, used))
 	}
 	return ids, labels
+}
+
+func uniqueQuickLabel(name string, used map[string]bool) string {
+	label := name
+	for n := 2; used[label]; n++ {
+		label = fmt.Sprintf("%s (%d)", name, n)
+	}
+	used[label] = true
+	return label
 }
 
 // quickEditorView is the editor's window: Enter in the name saves, and

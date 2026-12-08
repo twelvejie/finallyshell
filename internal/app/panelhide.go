@@ -71,13 +71,19 @@ func (a *App) collapsedMainArea(c *ui.Context) {
 // (bottomPanelMenu); a maximized panel's and a panel window's have
 // neither.
 func (a *App) panelTabRow(c *ui.Context, tabs []bottomTab, tab *int, collapsed bool) {
+	a.panelTabRowAt(c, tabs, tab, collapsed, false)
+}
+
+// panelTabRowAt is panelTabRow, collapsed at the top of the right column
+// with onTop, its line below it rather than above.
+func (a *App) panelTabRowAt(c *ui.Context, tabs []bottomTab, tab *int, collapsed, onTop bool) {
 	underTerminal := a.drawing == nil && !a.panelMaximized()
 	scroll := &a.panelTabsScroll
 	if a.drawing != nil {
 		scroll = &a.drawing.panelScroll
 	}
 	row := ui.Row(c).PaddingX(6).AlignItems(ui.Center).BorderColor(colors.line)
-	if collapsed {
+	if collapsed && !onTop {
 		row.BorderWidth(1, 0, 0, 0)
 	} else {
 		row.BorderWidth(0, 0, 1, 0)
@@ -139,7 +145,7 @@ func (a *App) collapsedTabs(c *ui.Context, labels []string, tab *int) {
 // hides beside the terminal, the chevrons point right and left.
 func (a *App) bottomPanelButton(c *ui.Context) {
 	hide, show := "chevron-down", "chevron-up"
-	if a.panelOnRight() && !a.monitorOnRight() {
+	if a.panelAloneOnRight() {
 		hide, show = "chevron-right", "chevron-left"
 	}
 	icon, label := hide, locales.HidePanel()
@@ -152,7 +158,8 @@ func (a *App) bottomPanelButton(c *ui.Context) {
 }
 
 // bottomPanelMenu is the context menu of the bottom panel's row of tabs
-// under the terminal: where the panel goes, and whether it shows.
+// under the terminal: where the panel goes, whether it shows, and the
+// Layout page of the options.
 func (a *App) bottomPanelMenu(m *ui.Menu) {
 	label := locales.HidePanel()
 	if a.bottomHidden {
@@ -165,6 +172,8 @@ func (a *App) bottomPanelMenu(m *ui.Menu) {
 	if m.Item(a.movePanelLabel()).Chosen() {
 		a.setPanelOnRight(!a.panelOnRight())
 	}
+	m.Separator()
+	a.layoutMenuItem(m)
 }
 
 // tabsWheel has the vertical wheel, or a vertical swipe of a touchpad,

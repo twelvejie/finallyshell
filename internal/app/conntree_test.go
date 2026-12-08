@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -528,4 +529,98 @@ func TestConnectionPageShortcut(t *testing.T) {
 	if a.left.page != leftConnections {
 		t.Errorf("rebound: page %d", a.left.page)
 	}
+}
+
+// The sessions page's header button between the options and "+" opens
+// the connection manager, with its tooltip in either language, at the
+// default width and the narrowest; a second click brings the open one to
+// the front instead of opening another.
+func TestHeaderOpensManager(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			a, p := testApp(t)
+			p.SetLocale(lang)
+			managerHosts(a)
+			demoSession(a, "demo", "203.0.113.20") // no start page, whose buttons have the names too
+			a.active = len(a.sessions) - 1
+			n := len(a.sessions)
+			tt := ui.NewTester(a.View, 1280, 820)
+			tt.SetScale(2)
+			tt.SetLocale(lang)
+			p.tt = tt
+			t.Cleanup(a.CloseAll)
+			tt.Frame()
+			if a.left.page != leftSessions {
+				t.Fatalf("page %d", a.left.page)
+			}
+			if b, ok := tt.Access(locales.LocalTerminal()); ok {
+				t.Errorf("the header still has a Local terminal button: %+v", b.Bounds)
+			}
+			hover := func(name string) {
+				t.Helper()
+				r := headerManager(t, a, tt)
+				tt.Move(0, 0)
+				tt.Advance(2 * time.Second)
+				shown := countText(tt, locales.ConnectionManager())
+				tt.Move(r.X+r.W/2, r.Y+r.H/2)
+				tt.Advance(time.Second)
+				if countText(tt, locales.ConnectionManager()) != shown+1 {
+					t.Errorf("no tooltip; texts %q", tt.Texts())
+				}
+				saveShot(t, tt, name+"-"+lang+".png")
+			}
+			hover("header-manager")
+			a.sideWidth = sidebarLimits.first
+			tt.Frame()
+			hover("header-manager-narrow")
+
+			r := headerManager(t, a, tt)
+			tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+			if !a.windowOpen(WindowManager) || a.windowOpen(WindowEditor) {
+				t.Fatalf("manager %v, editor %v", a.windowOpen(WindowManager), a.windowOpen(WindowEditor))
+			}
+			if !p.show(t, WindowManager).HasText("web-2") {
+				t.Error("the manager does not list the hosts")
+			}
+			focused := len(p.focused)
+			r = headerManager(t, a, tt)
+			tt.ClickAt(r.X+r.W/2, r.Y+r.H/2) // the fake panics on a second window of a kind
+			if len(p.focused) != focused+1 || p.focused[len(p.focused)-1] != WindowManager {
+				t.Errorf("focused %v", p.focused)
+			}
+			if len(a.sessions) != n {
+				t.Errorf("%d sessions", len(a.sessions))
+			}
+		})
+	}
+}
+
+// With no hosts, the header's button opens the manager alone, as the
+// empty start page's does, with no editor for a new host in front of its
+// Import.
+func TestHeaderOpensManagerWithoutHosts(t *testing.T) {
+	a, p := testApp(t)
+	tt := ui.NewTester(a.View, 1280, 820)
+	p.tt = tt
+	t.Cleanup(a.CloseAll)
+	tt.Frame()
+	r := headerManager(t, a, tt)
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	if !a.windowOpen(WindowManager) || a.windowOpen(WindowEditor) {
+		t.Fatalf("manager %v, editor %v", a.windowOpen(WindowManager), a.windowOpen(WindowEditor))
+	}
+}
+
+// headerManager is the box of the session list header's Connection
+// manager button, which must be inside the sidebar.
+func headerManager(t *testing.T, a *App, tt *ui.Tester) ui.Rect {
+	t.Helper()
+	b, ok := tt.AccessByRole(ui.RoleButton, locales.ConnectionManager())
+	if !ok {
+		t.Fatalf("no Connection manager button; texts %q", tt.Texts())
+	}
+	if b.Bounds.X+b.Bounds.W > a.sideWidth {
+		t.Fatalf("the button at %+v, outside the sidebar of %v", b.Bounds, a.sideWidth)
+	}
+	return b.Bounds
 }

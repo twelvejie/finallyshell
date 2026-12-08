@@ -108,6 +108,19 @@
   "scSwitchLeftPanel": "Switch sessions / connections",
   "reconnect": "Reconnect",
   "duplicateSession": "Duplicate session",
+  "moveToNewWindow": "Move to new window",
+  "moveToWindow": "Move to window",
+  "windowInList": "Window {number}: {sessions}",
+  "@windowInList": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "sessions": {
+        "type": "String"
+      }
+    }
+  },
   "resetName": "Reset name",
   "disconnect": "Disconnect",
   "close": "Close",
@@ -157,11 +170,18 @@
   "kindBrokenLink": "Broken link",
   "kindFile": "File",
   "kindExtFile": "{ext} file",
+  "editRemotePath": "Edit remote path",
+  "moreParentFolders": "More parent folders",
   "parentFolder": "Parent folder",
   "refresh": "Refresh",
   "homeFolder": "Home folder",
   "followTerminalDir": "Follow the terminal's folder",
   "copyPath": "Copy path",
+  "copyToClipboard": "Copy to clipboard",
+  "fileCopyClipboardError": "Could not write to the clipboard: {error}",
+  "fileCopyUnsafeName": "Cannot copy an unsafe file name: {name}",
+  "fileCopyNameConflict": "Cannot copy {path}: another item has the same local name. Names that differ only by case may conflict.",
+  "fileCopyUnsupported": "Cannot copy this type of remote file: {path}",
   "sftpUnavailable": "SFTP unavailable: {error}",
   "cannotOpenFolder": "Cannot open {dir}: {error}",
   "uploadFiles": "Upload files…",
@@ -239,6 +259,7 @@
   "edit": "Edit",
   "delete": "Delete",
   "connect": "Connect",
+  "openInNewWindow": "Open in new window",
   "editConnection": "Edit connection",
   "fieldName": "Name",
   "fieldNamePlaceholder": "Optional, e.g. Production",
@@ -249,7 +270,7 @@
   "fieldAuth": "Method",
   "authPassword": "Password",
   "authKey": "Private key",
-  "fieldKeyFile": "Private key",
+  "fieldKeyFile": "Key file",
   "fieldPassphrase": "Passphrase",
   "passphrasePlaceholder": "Leave empty if none",
   "fieldPassword": "Password",
@@ -289,8 +310,18 @@
   "sectionAuth": "Authentication",
   "sectionAdvanced": "Advanced",
   "fieldNotes": "Notes",
+  "fieldLoginCommand": "Login command",
+  "loginCommandHint": "Sent to the first terminal on open or reconnect.",
+  "loginCommandNone": "None",
+  "loginCommandMissing": "Missing command",
+  "loginCommandEmpty": "Add a quick command in the Commands panel.",
   "browse": "Browse…",
   "chooseKeyFile": "Choose a private key",
+  "fieldKey": "Key",
+  "keyFileChoice": "Key file",
+  "keyPassphraseSaved": "The passphrase is saved with the key: nothing to enter here.",
+  "keyNotFound": "Key not found",
+  "errKeyNotHereEditor": "This computer does not have this key ({fingerprint}): import it in the key manager, or choose another.",
   "monitorChannel": "Enable exec channel (server monitor)",
   "monitorChannelHint": "Turn it off for jump hosts that disconnect when another channel opens.",
   "fieldTermType": "Terminal type",
@@ -485,6 +516,10 @@
   "errParseKey": "Could not parse the private key: {error}",
   "errNeedPassphrase": "The private key is protected: enter its passphrase",
   "errWrongPassphrase": "Wrong passphrase for the private key",
+  "errKeyNotHere": "This computer does not have the private key of “{host}”: import it in the key manager",
+  "errKeyNotHereAny": "This computer does not have the private key: import it in the key manager",
+  "errKeyStoreUnavailable": "Cannot read the private key “{name}”: the system's credential store ({store}) is not available",
+  "errKeyStoreRead": "Cannot read the private key “{name}” from the credential store: {error}",
   "enterPassphrase": "Enter the key's passphrase",
   "errNoAuth": "No way to log in: enter a password or a key",
   "errAuthFailed": "Authentication failed: wrong user, password or key",
@@ -514,6 +549,10 @@
   "searchThemes": "Search color schemes",
   "noMatchingThemes": "No color scheme matches.",
   "themeDefault": "Default",
+  "termFollowAppearance": "Follow interface appearance",
+  "termLightTheme": "Light appearance scheme",
+  "termDarkTheme": "Dark appearance scheme",
+  "termFollowAppearanceNote": "Choose a scheme for each appearance. The search and preview edit the selected scheme. To follow the system, set General › Appearance to System.",
   "themesSource": "The color schemes that Ghostty ships, and your own in Ghostty's themes folder.",
   "backgroundImage": "Image",
   "backgroundNone": "None",
@@ -546,9 +585,10 @@
   "appearanceSystem": "System",
   "appearanceLight": "Light",
   "appearanceDark": "Dark",
-  "appearanceNote": "System follows your computer's light or dark appearance. The terminal keeps its own color scheme (Terminal › Color scheme).",
+  "appearanceNote": "System follows your computer's light or dark appearance. Enable Follow interface appearance under Terminal › Color scheme to switch terminal colors too.",
   "options": "Options",
   "optionsGeneral": "General",
+  "optionsLayout": "Layout",
   "optionsTerminal": "Terminal",
   "optionsMouse": "Mouse",
   "optionsShortcuts": "Shortcuts",
@@ -892,6 +932,63 @@
   "listSeparator": ", ",
   "import": "Import",
   "importTitle": "Import connections",
+  "keyManagerTitle": "Key manager",
+  "keyManagerShort": "Keys",
+  "keyColName": "Name",
+  "keyColType": "Type",
+  "keyColBits": "Length",
+  "keysEmpty": "No keys yet. Click “Import…” to add one.",
+  "keyImportButton": "Import…",
+  "keysStoredNote": "Keys are kept in the system's credential store ({store}), not in hosts.json, and are not synced.",
+  "keysNoStore": "The system's credential store ({store}) is not available: keys cannot be imported.",
+  "keyHasPassphrase": "Has a passphrase",
+  "keyNoPassphrase": "No passphrase",
+  "keyUsedBy": "{count, plural, =0 {Not used by any connection} one {Used by # connection} other {Used by # connections}}",
+  "@keyUsedBy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteKeyTitle": "Delete “{name}”?",
+  "deleteKeyInUse": "{count, plural, one {# connection uses this key and will not be able to log in after it is deleted:} other {# connections use this key and will not be able to log in after it is deleted:}}",
+  "@deleteKeyInUse": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteKeyBody": "The key is deleted from the system's credential store ({store}) and cannot be recovered.",
+  "errDeleteKey": "Could not delete the key: {error}",
+  "importKeyTitle": "Import key",
+  "editKeyTitle": "Edit key",
+  "fieldReplaceKeyFile": "Replace with",
+  "replaceKeyPlaceholder": "Optional: another key file",
+  "fieldKeyName": "Name",
+  "keyNameHint": "Connections choose the key by this name.",
+  "keyPassphraseHint": "This key is protected by a passphrase, which is required. It is saved with the key and not asked for when logging in.",
+  "keyImportNote": "The key and its passphrase are kept in the system's credential store ({store}), not in hosts.json, and are not synced. The original file can be deleted after importing.",
+  "keyImport": "Import",
+  "keyBitsLabel": "{bits} bits",
+  "@keyBitsLabel": {
+    "placeholders": {
+      "bits": {
+        "type": "int"
+      }
+    }
+  },
+  "keyProtected": "Protected by a passphrase",
+  "errKeyNotPrivate": "Not a private key the app can read (OpenSSH or PEM: RSA, ECDSA, Ed25519)",
+  "errKeyIsPublic": "This is a public key: choose the private key, the file without .pub",
+  "errKeyDuplicate": "This key is already in the key manager as “{name}”",
+  "errKeyPassphraseRequired": "Enter the key's passphrase",
+  "errKeyNameRequired": "Enter a name",
+  "errKeyNameTaken": "A key named “{name}” already exists",
+  "errStoreKey": "Could not save the key in the credential store ({store}): {error}",
+  "errKeyRollback": "Could not save: {error}. Putting the key's old content back in the credential store failed too: {rollback}",
+  "errKeyGone": "The key was deleted",
   "importFrom": "Import from",
   "importSourceFinalShell": "FinalShell",
   "chooseFinalShellFolder": "Choose FinalShell's data folder",
@@ -1134,12 +1231,24 @@
   "downloadFolderDefault": "Use default",
   "optionAskDownloadDir": "Ask where to save each download",
   "optionsFileManager": "File manager",
+  "optionsSftpMenus": "Context menus",
+  "sftpMenuFileList": "File list",
+  "sftpMenuFolderTree": "Folder tree",
+  "sftpMenuBothPlaces": "File list and folder tree",
+  "sftpMenuSeparator": "Separator",
+  "sftpMenuAddSeparator": "Add separator",
+  "sftpMenuRemoveSeparator": "Remove separator",
+  "sftpMenuMoveUp": "Move up",
+  "sftpMenuMoveDown": "Move down",
   "optionSftpQuickDelete": "Enable Fast Delete (rm)",
   "optionSftpQuickDeleteNote": "Runs rm over SSH on the remote server to speed up deletion of large numbers of files and folders.",
   "optionConfirmSftpQuickDelete": "Confirm before fast deletion",
   "sftpRegularDelete": "Regular Delete",
   "sftpQuickDelete": "Fast Delete (rm)",
   "sftpQuickDeleteWarning": "This runs rm -rf on the server. Once deletion starts, Cancel may not stop it on older SSH servers.",
+  "filePathBarStyle": "Path bar style",
+  "filePathBarInput": "Path input",
+  "filePathBarBreadcrumbs": "Breadcrumb navigation",
   "optionsFileIcons": "File icon theme",
   "fileIconsPreview": "Preview",
   "fileIconsBundled": "Built in",
@@ -1245,6 +1354,42 @@
   "badFileName": "That name can't be used.",
   "fileNameTaken": "“{name}” already exists.",
   "@fileNameTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dropToMove": "Drop to move to {dir}",
+  "@dropToMove": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "moveFailedTitle": "{count, plural, one {# item could not be moved} other {# items could not be moved}}",
+  "@moveFailedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveOthersMoved": "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}",
+  "@moveOthersMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "moveIntoItself": "A folder can't go into itself or a folder inside it.",
+  "moveFolderExists": "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other.",
+  "@moveFolderExists": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1444,6 +1589,75 @@
   "movePanelBottom": "Move panel to bottom",
   "moveMonitorRight": "Move to right side",
   "moveMonitorLeft": "Move to left side",
+  "layoutMenuItem": "Layout…",
+  "layoutHint": "Drag a block to another place; the main window follows at once.",
+  "layoutBlockMonitor": "Server monitor",
+  "layoutBlockSessions": "Session list",
+  "layoutBlockPanel": "Bottom panel",
+  "layoutBlockMonitorShort": "Monitor",
+  "layoutBlockSessionsShort": "Sessions",
+  "layoutBlockPanelShort": "Panel",
+  "layoutBlockMonitorInline": "the server monitor",
+  "layoutBlockSessionsInline": "the session list",
+  "layoutBlockPanelInline": "the bottom panel",
+  "layoutTerminal": "Terminal",
+  "layoutFixed": "Fixed",
+  "layoutPositionOf": "Position of {block}",
+  "@layoutPositionOf": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutSlotLeftTop": "Left column, top",
+  "layoutSlotLeftBottom": "Left column, bottom",
+  "layoutSlotRightTop": "Right column, top",
+  "layoutSlotRightBottom": "Right column, bottom",
+  "layoutSlotUnderTerminal": "Under the terminal",
+  "layoutPresets": "Presets",
+  "layoutPresetDefault": "Default",
+  "layoutPresetSessionsTop": "Sessions on top",
+  "layoutPresetPanelRight": "Panel right",
+  "layoutPresetMonitorRight": "Monitor right",
+  "layoutRestoreDefaults": "Restore defaults",
+  "layoutLocalNote": "Positions and sizes are saved on this computer only, not synced.",
+  "layoutOriginalPlace": "Original place",
+  "layoutDragHint": "Drop on a place outlined in blue · Esc cancels",
+  "layoutDropTo": "Drop: {slot}",
+  "@layoutDropTo": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutDropBack": "Drop: back where it was",
+  "layoutDropSwap": "Drop: {slot} · swaps with {block}",
+  "@layoutDropSwap": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutDropPush": "Drop: {slot} · {block} goes to {to}",
+  "@layoutDropPush": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "block": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "scToggleBottomPanel": "Show or hide the bottom panel",
   "panelTabLabel": "{session} | {tab}",
   "tabCommands": "Commands",

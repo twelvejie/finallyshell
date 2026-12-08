@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"net"
+	"path"
 	"sync/atomic"
 	"time"
 
@@ -136,6 +137,13 @@ func (a *App) connect(s *Session, secret string) {
 	// open. One that dies is closed, which ends the shells, so the
 	// session shows "Connection lost" (paneExited).
 	opts.KeepAlive = a.keepAlive()
+	// The keys of the key manager the hosts on the way log in with, read
+	// from the credential store as the goroutine starts (sshkeys.go).
+	loadKeys, err := a.keyLoader(s.Host)
+	if err != nil {
+		s.status, s.err = statusFailed, err
+		return
+	}
 	h := *s.Host
 	spec := a.shellSpec(&h) // here, on the UI thread, which owns the settings
 	passphrase := a.storedPassphrase(s.Host)
@@ -155,14 +163,24 @@ func (a *App) connect(s *Session, secret string) {
 				return // closed, or another attempt took over
 			}
 			s.status, s.err = statusFailed, err
-			a.loginFailed(s, err)
+			a.inWindowOf(s, func() { a.loginFailed(s, err) })
 		})
 	}
 	go func() {
 		if passphrase != nil {
 			opts.Passphrase = passphrase(ctx)
 		}
+		var keys keySecrets
+		if loadKeys != nil {
+			var err error
+			if keys, err = loadKeys(ctx); err != nil {
+				fail(err)
+				return
+			}
+			keys.fill(&h, &opts)
+		}
 		client, err := sshx.Dial(&h, opts)
+		keys.wipe() // parsed into the signers: the bytes are not needed
 		if err != nil {
 			fail(err)
 			return
@@ -200,6 +218,7 @@ func (a *App) connect(s *Session, secret string) {
 		if addr, ok := client.RemoteAddr().(*net.TCPAddr); ok {
 			ip = addr.IP.String()
 		}
+		var loginPane *pane // used by the shell and SFTP callbacks on the UI thread
 		a.post(func() {
 			if !stopDisposal() || ctx.Err() != nil {
 				for _, term := range terms {
@@ -224,17 +243,31 @@ func (a *App) connect(s *Session, secret string) {
 				p.end()
 				p.term, p.conn = terms[i], conns[i]
 				s.panes.opened(p)
-				a.startPane(s, p, spec)
 			}
 			s.panes.refocus = true
 			if refused != nil {
-				a.notify(paneError(refused))
+				a.inWindowOf(s, func() { a.notify(paneError(refused)) })
 			}
 			s.status, s.err = statusConnected, nil
-			for i, p := range panes {
-				if p.term == terms[i] && conns[i] != nil {
-					conns[i].start()
+			s.files.loading, s.files.err = true, nil
+			var loginLines []string
+			var loginEnter bool
+			if len(s.panes.order) > 0 && h.LoginCommandID != "" {
+				if cmd := a.quick().Command(h.LoginCommandID); cmd != nil {
+					loginLines, loginEnter = config.QuickCommandLines(cmd.Text), cmd.Enter
+					if len(loginLines) > 1 || len(loginLines) == 1 && loginEnter {
+						loginPane = s.panes.order[0]
+					}
 				}
+			}
+			for _, p := range s.panes.order {
+				a.startPane(s, p, spec, p == loginPane)
+				p.conn.start()
+			}
+			// Type into the first interactive shell so its directory and
+			// environment apply to the terminal the user gets.
+			if len(loginLines) > 0 {
+				sendQuickLines(loginLines, loginEnter, s.panes.order[0].sendShellLine)
 			}
 			a.noteConnected(s.Host)
 			a.startTunnels(s, h.Tunnels)
@@ -254,22 +287,26 @@ func (a *App) connect(s *Session, secret string) {
 		if err != nil {
 			a.post(func() {
 				if ctx.Err() == nil {
-					s.files.err = &sftpError{err}
+					s.files.loading, s.files.err = false, &sftpError{err}
 				}
 			})
 			return
 		}
 		home, _ := sc.Getwd()
-		if home == "" {
-			home = "/"
-		}
+		home = path.Join("/", home)
+		// Finish the initial directory read before publishing SFTP. A login
+		// command may already have changed directories while it was opening.
+		entries, err := remotefs.ReadDir(sc, home)
 		a.post(func() {
 			if ctx.Err() != nil {
 				sc.Close()
 				return
 			}
 			s.sftp = sc
-			a.openDir(s, home)
+			a.dirLoaded(s, home, entries, err, false)
+			if loginPane != nil && s.pane() == loginPane {
+				a.followShellDir(s)
+			}
 		})
 	}()
 }
@@ -283,18 +320,22 @@ type shellSpec struct {
 	bs    config.BackspaceKey
 	del   config.DeleteKey
 	exec  bool // the host allows exec channels: the monitor, the shell's follower
+	// colors are those the window shows now, which programs asking get
+	// until a view shows the terminal.
+	colors *terminal.Theme
 }
 
 // shellSpec is the spec of h's shells as the settings have it now.
 func (a *App) shellSpec(h *config.Host) shellSpec {
 	bs, del := a.settings.HostBackspace(h), a.settings.HostDelete(h)
 	return shellSpec{
-		topts: a.terminalOptions(h),
-		pty:   sshx.PTY{Term: h.TermTypeOrDefault(), Erase: eraseChar(bs)},
-		enc:   a.settings.HostEncoding(h),
-		bs:    bs,
-		del:   del,
-		exec:  execAllowed(h),
+		topts:  a.terminalOptions(h),
+		pty:    sshx.PTY{Term: h.TermTypeOrDefault(), Erase: eraseChar(bs)},
+		enc:    a.settings.HostEncoding(h),
+		bs:     bs,
+		del:    del,
+		exec:   execAllowed(h),
+		colors: a.termColors(),
 	}
 }
 
@@ -320,6 +361,7 @@ func (a *App) openPaneShell(ctx context.Context, s *Session, p *pane, client *ss
 		shell.Close()
 		return nil, nil, &stepError{"terminal", err}
 	}
+	term.UseTheme(spec.colors)
 	if err := restorePaneHistory(ctx, term, previous); err != nil {
 		term.Close()
 		return nil, nil, err
@@ -356,7 +398,7 @@ func (a *App) keepAlive() sshx.KeepAliveConfig {
 // settings have them; connect adds the shell and its hooks. It reads the
 // settings, so it runs on the UI thread.
 func (a *App) terminalOptions(h *config.Host) terminal.Options {
-	o := terminal.Options{Font: a.termFont, Theme: a.termTheme, DarkTheme: a.termTheme}
+	var o terminal.Options
 	a.mouseOptions(&o)
 	a.keyOptions(&o)
 	a.appearanceOptions(&o)
@@ -367,7 +409,7 @@ func (a *App) terminalOptions(h *config.Host) terminal.Options {
 // terminal can change as it runs; the rest apply as sessions connect.
 func (a *App) applyTerminalSettings() {
 	look := a.loadAppearance()
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		for _, p := range s.panes.panes() {
 			if p.term != nil {
 				a.applyMouse(p.term)
@@ -406,6 +448,7 @@ func (s *Session) stopConnection(keepDisplay bool) {
 	}
 	s.files.loading = false
 	s.files.treeBusy = make(map[string]bool)
+	s.files.pathEditing = false
 	for _, p := range s.panes.panes() {
 		if keepDisplay && !s.isLocal() {
 			p.stopShell()
@@ -461,6 +504,9 @@ func describeError(err error) string {
 		return msg
 	}
 	if msg, ok := describeAgentError(err); ok {
+		return msg
+	}
+	if msg, ok := describeKeyError(err); ok {
 		return msg
 	}
 	switch {

@@ -195,3 +195,115 @@ send:
 	}
 	return ctx.Err()
 }
+
+// ErrMoveIntoItself is a folder moved into itself or a folder inside it.
+var ErrMoveIntoItself = errors.New("cannot move a folder into itself")
+
+// FolderExistsError is a move refused because the folder it goes to has
+// an entry of the same name and one of the two is a folder: folders are
+// not merged, and a folder does not replace a file or a file a folder.
+type FolderExistsError struct{ Name string }
+
+func (e *FolderExistsError) Error() string {
+	return fmt.Sprintf("%q already exists and a folder is not replaced", e.Name)
+}
+
+// inside reports whether p is dir or inside it.
+func inside(p, dir string) bool {
+	return p == dir || strings.HasPrefix(p, strings.TrimSuffix(dir, "/")+"/")
+}
+
+// maxLinkHops is how many links resolve follows before it gives up, as
+// Linux's path lookup does.
+const maxLinkHops = 40
+
+// resolve returns the path p names with the links in it followed, as the
+// server's realpath would; not every server's resolves links. It gives
+// the cleaned p when a part of it cannot be read.
+func resolve(c *sftp.Client, p string) string {
+	p = path.Clean(p)
+	done, rest, hops := "/", strings.Split(p, "/"), 0
+	for len(rest) > 0 {
+		name := rest[0]
+		rest = rest[1:]
+		switch name {
+		case "", ".":
+			continue
+		case "..":
+			done = path.Dir(done)
+			continue
+		}
+		next := path.Join(done, name)
+		fi, err := c.Lstat(next)
+		if err != nil {
+			return p
+		}
+		if fi.Mode()&fs.ModeSymlink == 0 {
+			done = next
+			continue
+		}
+		target, err := c.ReadLink(next)
+		if hops++; err != nil || hops > maxLinkHops {
+			return p
+		}
+		if !path.IsAbs(target) {
+			target = path.Join(done, target)
+		}
+		done, rest = "/", append(strings.Split(path.Clean(target), "/"), rest...)
+	}
+	return done
+}
+
+// Move moves the files, links and folders names of the folder from into
+// the folder to, keeping their names, and returns an error for each, nil
+// for those it moved; into the folder they are in already, it does
+// nothing. A link moves as a link, and to may be a link to a folder,
+// which they go into. A folder never goes into itself or a folder inside
+// it. As Rename, it looks before it moves: an entry of the same name in
+// to is an ExistsError, unless replace is set and neither is a folder,
+// when the file replaces it (with OpenSSH's posix-rename, as SFTP's own
+// rename refuses to); when either is a folder it is a FolderExistsError,
+// replace or not.
+func Move(c *sftp.Client, from string, names []string, to string, replace bool) []error {
+	errs := make([]error, len(names))
+	from, to = path.Clean(from), path.Clean(to)
+	// Where the two are on the server, through links: to may be a link
+	// into a folder moved, or to from itself.
+	realFrom, realTo := from, to
+	if from != to {
+		realFrom, realTo = resolve(c, from), resolve(c, to)
+	}
+	if from == to || realFrom == realTo {
+		return errs
+	}
+	for i, name := range names {
+		errs[i] = move(c, from, name, to, realFrom, realTo, replace)
+	}
+	return errs
+}
+
+func move(c *sftp.Client, from, name, to, realFrom, realTo string, replace bool) error {
+	if !ValidName(name) {
+		return ErrBadName
+	}
+	p, np := path.Join(from, name), path.Join(to, name)
+	fi, err := c.Lstat(p)
+	if err != nil {
+		return err
+	}
+	if fi.IsDir() && (inside(to, p) || inside(realTo, path.Join(realFrom, name))) {
+		return ErrMoveIntoItself
+	}
+	there, err := c.Lstat(np)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return c.Rename(p, np)
+	case err != nil:
+		return err
+	case fi.IsDir() || there.IsDir():
+		return &FolderExistsError{name}
+	case !replace:
+		return &ExistsError{name}
+	}
+	return c.PosixRename(p, np)
+}

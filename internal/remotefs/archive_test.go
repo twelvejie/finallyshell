@@ -588,7 +588,7 @@ func TestArchiveLive(t *testing.T) {
 	if !IsCanceled(err) {
 		t.Errorf("upload: %v", err)
 	}
-	if err := Upload(context.Background(), sc, filepath.Join(src, "huge"), remote, nil); err != nil {
+	if err := Upload(context.Background(), sc, filepath.Join(src, "huge"), remote, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	dst := t.TempDir()

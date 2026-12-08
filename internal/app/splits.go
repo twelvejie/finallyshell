@@ -3,8 +3,6 @@ package app
 import (
 	"time"
 
-	"finallyshell/internal/config"
-
 	"github.com/egoist/mygo/ui"
 )
 
@@ -31,14 +29,17 @@ type splitLimits struct {
 }
 
 var (
+	// The left column's divider and the monitor's over the session list
+	// in the default layout; layoutview.go works out each divider's
+	// limits from the blocks beside it, which are these in that layout.
 	// The sidebar keeps the monitor's tables readable; the main area keeps
 	// the file table's columns.
-	sidebarLimits = splitLimits{first: 180, second: 420}
+	sidebarLimits = splitLimits{first: columnMinWidth, second: centerMinWidth}
 	// The monitor keeps its IP line; the session list its title and a row.
 	monitorLimits = splitLimits{first: 60, second: 90, vertical: true, percent: true}
 	// The terminal keeps a few rows above its command bar; the bottom
 	// panel its tabs, path bar and a row of the table.
-	terminalLimits = splitLimits{first: 140, second: 120, vertical: true, percent: true}
+	terminalLimits = splitLimits{first: terminalMinHeight, second: 120, vertical: true, percent: true}
 	// The tree keeps a short folder name; the table its name column.
 	treeLimits = splitLimits{first: 100, second: 240}
 )
@@ -68,14 +69,11 @@ func (a *App) restoreLayout() {
 		a.terminalPct = s.TerminalPercent
 	}
 	a.bottomHidden = s.BottomPanelHidden
-	if s.BottomPanelSide == config.PanelRight {
-		a.bottomSide = config.PanelRight
-	}
-	if s.RightPanelWidth >= rightLimits.first && s.RightPanelWidth <= maxSavedWidth {
+	a.layout = arrangementOf(s)
+	// The right column may be narrower than the panel needs while the
+	// panel is not in it; it widens to that as the panel comes in.
+	if s.RightPanelWidth >= columnMinWidth && s.RightPanelWidth <= maxSavedWidth {
 		a.rightWidth = s.RightPanelWidth
-	}
-	if s.MonitorSide == config.PanelRight {
-		a.monitorSide = config.PanelRight
 	}
 	if s.RightMonitorPercent > 0 && s.RightMonitorPercent < 100 {
 		a.rightMonitorPct = s.RightMonitorPercent
@@ -177,9 +175,8 @@ func (a *App) saveLayout() {
 	a.settings.MonitorPercent = a.monitorPct
 	a.settings.TerminalPercent = a.terminalPct
 	a.settings.BottomPanelHidden = a.bottomHidden
-	a.settings.BottomPanelSide = a.bottomSide
+	a.layout.store(&a.settings)
 	a.settings.RightPanelWidth = a.rightWidth
-	a.settings.MonitorSide = a.monitorSide
 	a.settings.RightMonitorPercent = a.rightMonitorPct
 	a.settings.TreeWidth = a.treeWidth
 	a.settings.ProcListPercent = a.processes.listPct
